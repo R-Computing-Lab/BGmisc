@@ -159,8 +159,8 @@ if (!requireNamespace("EasyMx", quietly = TRUE)) {
 #> AIC:      -5917.148              -3685.148                -3685.078
 #> BIC:     -10747.543              -3667.773                -3680.471
 #> To get additional fit indices, see help(mxRefModels)
-#> timestamp: 2026-11-30 17:46:21 
-#> Wall clock time: 0.1276591 secs 
+#> timestamp: 2026-11-30 18:03:04 
+#> Wall clock time: 0.1470673 secs 
 #> optimizer:  SLSQP 
 #> OpenMx version number: 2.22.11 
 #> Need help?  See help(mxSummary)
@@ -208,8 +208,8 @@ if (!requireNamespace("EasyMx", quietly = TRUE)) {
 #> AIC:      -9113.092              -5499.092                -5499.048
 #> BIC:     -17811.437              -5479.794                -5492.498
 #> To get additional fit indices, see help(mxRefModels)
-#> timestamp: 2026-11-30 17:46:21 
-#> Wall clock time: 0.0404644 secs 
+#> timestamp: 2026-11-30 18:03:04 
+#> Wall clock time: 0.04198885 secs 
 #> optimizer:  SLSQP 
 #> OpenMx version number: 2.22.11 
 #> Need help?  See help(mxSummary)

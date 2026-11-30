@@ -52,6 +52,11 @@ ped2genDist(
 
   Integer. Maximum generations to traverse. Default `25`.
 
+- sparse:
+
+  Logical. If `TRUE`, use a sparse matrix representation. Default
+  `FALSE`.
+
 - ...:
 
   Additional arguments passed to
