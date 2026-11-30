@@ -377,3 +377,55 @@ test_that("ped2genDist mrca_all throws not-implemented error", {
     "not yet implemented"
   )
 })
+
+test_that("getGenDist returns NA for unrelated individuals", {
+  data(hazard)
+
+  expect_true(
+    is.na(
+      getGenDist(
+        hazard,
+        id1 = 1,
+        id2 = 2,
+        method = "path",
+        sparse = FALSE
+      )
+    )
+  )
+
+  expect_true(
+    is.na(
+      getGenDist(
+        hazard,
+        id1 = 1,
+        id2 = 2,
+        method = "path",
+        sparse = TRUE
+      )
+    )
+  )
+})
+
+
+test_that("ped2genDistFocal sparse and dense results agree", {
+  data(hazard)
+
+  dense <- ped2genDistFocal(
+    hazard,
+    focal_id = 1,
+    method = "path",
+    sparse = FALSE
+  )
+
+  sparse <- ped2genDistFocal(
+    hazard,
+    focal_id = 1,
+    method = "path",
+    sparse = TRUE
+  )
+
+  expect_equal(
+    sparse$genDist_path_1,
+    dense$genDist_path_1
+  )
+})

@@ -4,7 +4,7 @@
 \alias{.pairDistFromAnc}
 \title{Reduce an ancestor distance matrix to a pairwise generational distance matrix}
 \usage{
-.pairDistFromAnc(ancDist, method)
+.pairDistFromAnc(ancDist, method, flatten_diag = FALSE)
 }
 \arguments{
 \item{ancDist}{Ancestor distance matrix from
@@ -15,10 +15,12 @@ diagonal = 0.}
 
 \item{method}{One of \code{"path"}, \code{"mrca_min"}, \code{"mrca_max"},
 or \code{"mrca_all"}.}
+
+\item{flatten_diag}{If \code{TRUE}, the diagonal of the returned matrix will be set to 0. If you force the diagonal to 0, mrca_max behaves more like a conventional distance matrix. If you keep the computed diagonal, you preserve extra pedigree information about how deep each person sits in the ancestry structure.}
 }
 \value{
 A symmetric numeric \code{n x n} matrix; \code{NA} for unrelated
-  pairs.
+  pairs.  If \code{ancDist} is sparse, the returned matrix is also sparse.
 }
 \description{
 Given the \code{n x n} ancestor distance matrix returned by

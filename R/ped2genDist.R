@@ -16,44 +16,89 @@
 #'   diagonal = 0.
 #' @param method   One of \code{"path"}, \code{"mrca_min"}, \code{"mrca_max"},
 #'   or \code{"mrca_all"}.
+#' @param flatten_diag  If \code{TRUE}, the diagonal of the returned matrix will be set to 0. If you force the diagonal to 0, mrca_max behaves more like a conventional distance matrix. If you keep the computed diagonal, you preserve extra pedigree information about how deep each person sits in the ancestry structure.
+#'
 #' @return A symmetric numeric \code{n x n} matrix; \code{NA} for unrelated
-#'   pairs.
+#'   pairs.  If \code{ancDist} is sparse, the returned matrix is also sparse.
 #' @keywords internal
-.pairDistFromAnc <- function(ancDist, method) {
+.pairDistFromAnc <- function(ancDist, method, flatten_diag = FALSE) {
   n <- nrow(ancDist)
   ids <- rownames(ancDist)
 
+  sparse <- methods::is(ancDist, "sparseMatrix")
+
+  .make_matrix <- function(value) {
+    if (sparse) {
+      Matrix::Matrix(
+        value,
+        nrow = n,
+        ncol = n,
+        dimnames = list(ids, ids),
+        sparse = TRUE
+      )
+    } else {
+      matrix(
+        value,
+        nrow = n,
+        ncol = n,
+        dimnames = list(ids, ids)
+      )
+    }
+  }
+
   if (method %in% c("path", "mrca_min")) {
-    D <- matrix(Inf, n, n, dimnames = list(ids, ids))
+    D <- .make_matrix(Inf)
     diag(D) <- 0
 
     for (c in seq_len(n)) {
       d_c <- ancDist[, c]
       has_anc <- which(!is.na(d_c))
-      if (length(has_anc) < 2L) next
+      if (length(has_anc) < 2L){ next }
       sub <- as.numeric(d_c[has_anc])
+
+
+      current <- as.matrix(
+        D[has_anc, has_anc, drop = FALSE]
+      )
+
+      candidate <- outer(sub, sub, "+")
+
       D[has_anc, has_anc] <- pmin(
-        D[has_anc, has_anc],
-        outer(sub, sub, "+")
+        current,
+        candidate
       )
     }
+
     D[D == Inf] <- NA_real_
+
   } else if (method == "mrca_max") {
-    D <- matrix(-Inf, n, n, dimnames = list(ids, ids))
+    D <- .make_matrix(-Inf)
     diag(D) <- 0
     any_com <- matrix(FALSE, n, n)
 
     for (c in seq_len(n)) {
       d_c <- ancDist[, c]
       has_anc <- which(!is.na(d_c))
-      if (length(has_anc) < 2L) next
+      if (length(has_anc) < 2L) {
+        next
+      }
       sub <- as.numeric(d_c[has_anc])
+
+      current <- as.matrix(
+        D[has_anc, has_anc, drop = FALSE]
+      )
+      candidate <- outer(sub, sub, "+")
+
       D[has_anc, has_anc] <- pmax(
-        D[has_anc, has_anc],
-        outer(sub, sub, "+")
+        current,
+        candidate
       )
       any_com[has_anc, has_anc] <- TRUE
     }
+    if(flatten_diag){
+      diag(D) <- 0
+    }
+
     diag(any_com) <- TRUE
     D[!any_com] <- NA_real_
     D[D == -Inf] <- NA_real_
@@ -66,7 +111,10 @@
     #   mean(total_steps) - average distance across all shared ancestors
     # Your domain knowledge of what "all paths" should mean for pedigree
     # analysis goes here. For inbred pedigrees this will differ substantially.
-    stop("mrca_all aggregation not yet implemented - please define the aggregation strategy.")
+    stop(
+      "mrca_all aggregation not yet implemented - ",
+      "please define the aggregation strategy."
+    )
   }
 
   D
@@ -111,6 +159,7 @@ getGenDist <- function(ped, id1, id2,
                        momID = "momID",
                        dadID = "dadID",
                        max_gen = 25L,
+                       sparse = FALSE,
                        ...) {
   method <- match.arg(method)
 
@@ -121,12 +170,12 @@ getGenDist <- function(ped, id1, id2,
   }
 
   if (method == "rank") {
-    gen <- ped2gen(ped, sparse = FALSE)
+    gen <- ped2gen(ped, sparse = sparse)
     gen <- setNames(gen, as.character(ped[[personID]]))
     return(abs(gen[as.character(id1)] - gen[as.character(id2)]))
   }
 
-  ancDist <- ped2com(ped, component = "distance", max_gen = max_gen, sparse = FALSE, ...)
+  ancDist <- ped2com(ped, component = "distance", max_gen = max_gen, sparse = sparse, ...)
   D <- .pairDistFromAnc(ancDist, method)
   D[as.character(id1), as.character(id2)]
 }
@@ -155,6 +204,7 @@ ped2genDistFocal <- function(ped, focal_id,
                              momID = "momID",
                              dadID = "dadID",
                              max_gen = 25L,
+                             sparse = FALSE,
                              ...) {
   method <- match.arg(method)
 
@@ -167,14 +217,14 @@ ped2genDistFocal <- function(ped, focal_id,
   }
 
   if (method == "rank") {
-    gen <- ped2gen(ped, sparse = FALSE)
+    gen <- ped2gen(ped, sparse = sparse)
     gen <- setNames(gen, as.character(ped[[personID]]))
     focal_key <- as.character(focal_id)
     ped[[col_name]] <- abs(gen - gen[focal_key])
     return(ped)
   }
 
-  ancDist <- ped2com(ped, component = "distance", max_gen = max_gen, sparse = FALSE, ...)
+  ancDist <- ped2com(ped, component = "distance", max_gen = max_gen, sparse = sparse, ...)
   D <- .pairDistFromAnc(ancDist, method)
   focal_key <- as.character(focal_id)
   ped_ids <- as.character(ped[[personID]])
@@ -208,18 +258,26 @@ ped2genDist <- function(ped,
                         momID = "momID",
                         dadID = "dadID",
                         max_gen = 25L,
+                        sparse = FALSE,
                         ...) {
   method <- match.arg(method)
   ped_ids <- as.character(ped[[personID]])
 
   if (method == "rank") {
-    gen <- ped2gen(ped, sparse = FALSE)
+    gen <- ped2gen(ped, sparse = sparse)
     gen <- setNames(as.numeric(gen), ped_ids)
     mat <- abs(outer(gen, gen, "-"))
     dimnames(mat) <- list(ped_ids, ped_ids)
+    if (sparse) {
+      mat <- Matrix::Matrix(
+        mat,
+        sparse = TRUE
+      )
+    }
+
     return(mat)
   }
 
-  ancDist <- ped2com(ped, component = "distance", max_gen = max_gen, sparse = FALSE, ...)
+  ancDist <- ped2com(ped, component = "distance", max_gen = max_gen, sparse = sparse, ...)
   .pairDistFromAnc(ancDist, method)
 }

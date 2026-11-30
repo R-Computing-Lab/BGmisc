@@ -6,6 +6,7 @@
 * Added make clean personids for error handling and debugging.
 * Added optional way to reduce file size when the pedigrees share matrices.
 * CRAN transition to tidygedcom for several gedcom file handlers as well as royal92 data
+* Add sparse matrix support for generation distance calculations
 
 ## BGmisc 1.9.0
 * Added `addParentalChain()` and `addParentalFlag()` for tracing parental lineages. These functions support general parental-chain construction and convenient maternal and paternal lineage workflows. `addParentalFlag()` adds a binary indicator for whether each individual belongs to a specified parental chain, which can be useful for filtering, grouping, and lineage-specific summaries.

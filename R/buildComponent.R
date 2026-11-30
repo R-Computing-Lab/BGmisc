@@ -359,10 +359,22 @@ ped2com <- function(ped, component,
   # up to ancestor j; NA = j is not an ancestor of i; diagonal = 0 (self).
   # Only allocated for the "distance" component; other components ignore it.
   if (config$component == "distance") {
-    ancDist <- matrix(NA_integer_,
-      nrow = config$nr, ncol = config$nr,
-      dimnames = list(ped$ID, ped$ID)
-    )
+    if (config$sparse) {
+      ancDist <- Matrix::Matrix(
+        NA_integer_,
+        nrow = config$nr,
+        ncol = config$nr,
+        dimnames = list(ped$ID, ped$ID),
+        sparse = TRUE
+      )
+    } else {
+      ancDist <- matrix(
+        NA_integer_,
+        nrow = config$nr,
+        ncol = config$nr,
+        dimnames = list(ped$ID, ped$ID)
+      )
+    }
     diag(ancDist) <- 0L
   }
 
