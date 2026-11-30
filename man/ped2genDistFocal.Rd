@@ -35,6 +35,8 @@ ped2genDistFocal(
 
 \item{max_gen}{Integer. Maximum generations to traverse. Default \code{25}.}
 
+\item{sparse}{Logical. If \code{TRUE}, use a sparse matrix representation. Default \code{FALSE}.}
+
 \item{...}{Additional arguments passed to \code{\link{ped2com}}
 (e.g. \code{adjacency_method}, \code{verbose}, \code{sparse}).}
 }

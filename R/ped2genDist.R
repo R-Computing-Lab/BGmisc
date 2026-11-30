@@ -125,7 +125,6 @@
 #' @description
 #' Returns a single numeric value representing how many generations apart two
 #' individuals are, according to the chosen method.
-#'
 #' @param ped      A pedigree data frame.
 #' @param id1,id2  IDs of the two individuals to compare.
 #' @param method   Distance method. One of:
@@ -144,6 +143,7 @@
 #' @param momID    Character. Mother ID column name. Default \code{"momID"}.
 #' @param dadID    Character. Father ID column name. Default \code{"dadID"}.
 #' @param max_gen  Integer. Maximum generations to traverse. Default \code{25}.
+#' @param sparse   Logical. If \code{TRUE}, use a sparse matrix representation. Default \code{FALSE}.
 #' @param ...      Additional arguments passed to \code{\link{ped2com}}
 #'   (e.g. \code{adjacency_method}, \code{verbose}, \code{sparse}).
 #'
