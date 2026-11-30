@@ -8,7 +8,7 @@ and `j` through their common ancestors.
 ## Usage
 
 ``` r
-.pairDistFromAnc(ancDist, method)
+.pairDistFromAnc(ancDist, method, flatten_diag = FALSE)
 ```
 
 ## Arguments
@@ -24,9 +24,18 @@ and `j` through their common ancestors.
 
   One of `"path"`, `"mrca_min"`, `"mrca_max"`, or `"mrca_all"`.
 
+- flatten_diag:
+
+  If `TRUE`, the diagonal of the returned matrix will be set to 0. If
+  you force the diagonal to 0, mrca_max behaves more like a conventional
+  distance matrix. If you keep the computed diagonal, you preserve extra
+  pedigree information about how deep each person sits in the ancestry
+  structure.
+
 ## Value
 
-A symmetric numeric `n x n` matrix; `NA` for unrelated pairs.
+A symmetric numeric `n x n` matrix; `NA` for unrelated pairs. If
+`ancDist` is sparse, the returned matrix is also sparse.
 
 ## Details
 

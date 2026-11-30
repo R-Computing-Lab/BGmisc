@@ -59,7 +59,7 @@ i and j through their common ancestors."></head><body>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.pairDistFromAnc</span><span class="op">(</span><span class="va">ancDist</span>, <span class="va">method</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.pairDistFromAnc</span><span class="op">(</span><span class="va">ancDist</span>, <span class="va">method</span>, flatten_diag <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -78,11 +78,15 @@ diagonal = 0.</p></dd>
 <dd><p>One of <code>"path"</code>, <code>"mrca_min"</code>, <code>"mrca_max"</code>,
 or <code>"mrca_all"</code>.</p></dd>
 
+
+<dt id="arg-flatten-diag">flatten_diag<a class="anchor" aria-label="anchor" href="#arg-flatten-diag"></a></dt>
+<dd><p>If <code>TRUE</code>, the diagonal of the returned matrix will be set to 0. If you force the diagonal to 0, mrca_max behaves more like a conventional distance matrix. If you keep the computed diagonal, you preserve extra pedigree information about how deep each person sits in the ancestry structure.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A symmetric numeric <code>n x n</code> matrix; <code>NA</code> for unrelated
-  pairs.</p>
+  pairs.  If <code>ancDist</code> is sparse, the returned matrix is also sparse.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

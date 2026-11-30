@@ -20,6 +20,7 @@ ped2genDist(
   momID = "momID",
   dadID = "dadID",
   max_gen = 25L,
+  sparse = FALSE,
   ...
 )
 ```
