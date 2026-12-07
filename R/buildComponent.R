@@ -254,6 +254,134 @@ ped2com <- function(ped, component,
     cat(paste0("Family Size = ", config$nr, "\n"))
   }
 
+  # Generation is a graph-level property, not an ancestor-depth calculation.
+  # Each parent-child edge imposes a one-row difference:
+  #
+  #   generation(child) = generation(parent) + 1
+  #
+  # Traverse each connected pedigree component in both directions so that
+  # people with no recorded parents can still be placed from their children.
+  # Normalize each component so its earliest row is generation 1.
+  if (config$component == "generation") {
+    pg <- ped2graph(
+      ped = ped,
+      personID = "ID",
+      momID = "momID",
+      dadID = "dadID",
+      directed = TRUE,
+      adjacent = "parents"
+    )
+
+    vertex_ids <- igraph::V(pg)$name
+    n_vertices <- length(vertex_ids)
+
+    gen <- rep.int(NA_integer_, n_vertices)
+    names(gen) <- vertex_ids
+
+    edges <- igraph::as_edgelist(pg, names = FALSE)
+
+    if (nrow(edges) > 0L) {
+      # Make every parent-child edge traversable in both directions.
+      # parent -> child moves down one row; child -> parent moves up one row.
+      from <- c(edges[, 1L], edges[, 2L])
+      to <- c(edges[, 2L], edges[, 1L])
+      step <- c(
+        rep.int(1L, nrow(edges)),
+        rep.int(-1L, nrow(edges))
+      )
+
+      # Store each vertex's incident edges contiguously for a linear traversal.
+      ord <- order(from)
+      from <- from[ord]
+      to <- to[ord]
+      step <- step[ord]
+
+      degree <- tabulate(from, nbins = n_vertices)
+      edge_end <- cumsum(degree)
+      edge_start <- edge_end - degree + 1L
+
+      queue <- integer(n_vertices)
+
+      for (root in seq_len(n_vertices)) {
+        if (!is.na(gen[root])) {
+          next
+        }
+
+        # The starting row is arbitrary until this connected component is
+        # normalized below.
+        gen[root] <- 0L
+        head <- 1L
+        tail <- 1L
+        queue[1L] <- root
+
+        while (head <= tail) {
+          current <- queue[head]
+          head <- head + 1L
+
+          if (degree[current] == 0L) {
+            next
+          }
+
+          edge_idx <- edge_start[current]:edge_end[current]
+          neighbor <- to[edge_idx]
+          proposed <- gen[current] + step[edge_idx]
+
+          known <- !is.na(gen[neighbor])
+
+          if (any(known) &&
+            any(gen[neighbor[known]] != proposed[known])) {
+            stop(
+              "Pedigree cannot be assigned to discrete generation rows: ",
+              "conflicting parent-child paths imply different generations ",
+              "for the same individual."
+            )
+          }
+
+          new <- !known
+
+          if (any(new)) {
+            new_neighbor <- neighbor[new]
+            new_gen <- proposed[new]
+
+            # Duplicate parent-child edges should not enqueue a vertex twice.
+            keep <- !duplicated(new_neighbor)
+            new_neighbor <- new_neighbor[keep]
+            new_gen <- new_gen[keep]
+
+            gen[new_neighbor] <- new_gen
+
+            n_new <- length(new_neighbor)
+            queue[(tail + 1L):(tail + n_new)] <- new_neighbor
+            tail <- tail + n_new
+          }
+        }
+
+        component <- queue[seq_len(tail)]
+        gen[component] <- gen[component] - min(gen[component]) + 1L
+      }
+    } else {
+      # With no parent-child edges, every pedigree row is a first-generation
+      # singleton.
+      gen[] <- 1L
+    }
+
+    # ped2graph can include parent IDs that are referenced but have no row in
+    # ped. Return generations only for the rows represented in the working
+    # pedigree, in pedigree order.
+    ped_ids <- as.character(ped$ID)
+    gen <- gen[ped_ids]
+
+    gen <- .subsetKeepIds(
+      component = gen,
+      keep_ids = config$keep_ids,
+      available_ids = ped_ids,
+      config = config,
+      verbose_message = "Subsetting generation component to %d target individuals\n"
+    )
+
+    return(gen)
+  }
+
   #
   # Step 1: Construct parent-child adjacency matrix
 
@@ -438,16 +566,7 @@ ped2com <- function(ped, component,
     saveRDS(r, file = checkpoint_files$ram_checkpoint, compress = config$compress)
   }
 
-  if (config$component == "generation") { # no need to do the rest
-    gen <- .subsetKeepIds(
-      component = gen,
-      keep_ids = config$keep_ids,
-      available_ids = rownames(r),
-      config = config,
-      verbose_message = "Subsetting generation component to %d target individuals\n"
-    )
-    return(gen)
-  } else if (config$component == "distance") { # no need to do the rest
+  if (config$component == "distance") { # no need to do the rest
     if (!is.null(config$keep_ids)) {
       keep_idx <- match(as.character(config$keep_ids), rownames(ancDist))
       keep_idx <- keep_idx[!is.na(keep_idx)]
