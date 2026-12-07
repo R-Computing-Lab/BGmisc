@@ -254,61 +254,68 @@ ped2com <- function(ped, component,
     cat(paste0("Family Size = ", config$nr, "\n"))
   }
 
-  # Generation is a graph-level property, not an ancestor-depth calculation.
-  # Each parent-child edge imposes a one-row difference:
   #
-  #   generation(child) = generation(parent) + 1
+  # Step 1: Construct parent-child adjacency matrix
+
+  ## A. Resume from Checkpoint if Needed
+  ## Initialize variables
+  list_of_adjacencies <- .loadOrComputeParList(
+    checkpoint_files = checkpoint_files,
+    ped = ped,
+    config = config
+  )
+
+  # Generation only needs the parent-child edge list computed above.  For the
+  # generation/additive/distance adjacency, iss is the child row and jss is the
+  # parent row.  Traverse those edges in both directions to assign each person
+  # to a pedigree row:
   #
-  # Traverse each connected pedigree component in both directions so that
-  # people with no recorded parents can still be placed from their children.
-  # Normalize each component so its earliest row is generation 1.
+  #   parent -> child : +1
+  #   child  -> parent: -1
+  #
+  # This avoids constructing isPar and avoids the RAM A, A^2, A^3, ... path
+  # tracing used by the other components.
   if (config$component == "generation") {
-    pg <- ped2graph(
-      ped = ped,
-      personID = "ID",
-      momID = "momID",
-      dadID = "dadID",
-      directed = TRUE,
-      adjacent = "parents"
-    )
+    child <- as.integer(list_of_adjacencies$iss)
+    parent <- as.integer(list_of_adjacencies$jss)
 
-    vertex_ids <- igraph::V(pg)$name
-    n_vertices <- length(vertex_ids)
+    gen <- rep.int(NA_integer_, config$nr)
+    names(gen) <- as.character(ped$ID)
 
-    gen <- rep.int(NA_integer_, n_vertices)
-    names(gen) <- vertex_ids
+    if (length(child) > 0L) {
+      n_edges <- length(child)
 
-    edges <- igraph::as_edgelist(pg, names = FALSE)
-
-    if (nrow(edges) > 0L) {
-      # Make every parent-child edge traversable in both directions.
-      # parent -> child moves down one row; child -> parent moves up one row.
-      from <- c(edges[, 1L], edges[, 2L])
-      to <- c(edges[, 2L], edges[, 1L])
+      # Make each pedigree edge traversable in both directions.  These are
+      # integer row indices already produced by the adjacency builder, so no
+      # graph object or ID remapping is needed.
+      from <- c(parent, child)
+      to <- c(child, parent)
       step <- c(
-        rep.int(1L, nrow(edges)),
-        rep.int(-1L, nrow(edges))
+        rep.int(1L, n_edges),
+        rep.int(-1L, n_edges)
       )
 
-      # Store each vertex's incident edges contiguously for a linear traversal.
-      ord <- order(from)
+      # Group incident edges by source row. Radix ordering keeps this close to
+      # linear for integer pedigree row indices.
+      ord <- order(from, method = "radix")
       from <- from[ord]
       to <- to[ord]
       step <- step[ord]
 
-      degree <- tabulate(from, nbins = n_vertices)
+      degree <- tabulate(from, nbins = config$nr)
       edge_end <- cumsum(degree)
       edge_start <- edge_end - degree + 1L
 
-      queue <- integer(n_vertices)
+      # One reusable queue is enough for every connected component.
+      queue <- integer(config$nr)
 
-      for (root in seq_len(n_vertices)) {
+      for (root in seq_len(config$nr)) {
         if (!is.na(gen[root])) {
           next
         }
 
-        # The starting row is arbitrary until this connected component is
-        # normalized below.
+        # The absolute starting value is arbitrary. Relative row differences
+        # are fixed by the graph; the component is shifted to start at 1 below.
         gen[root] <- 0L
         head <- 1L
         tail <- 1L
@@ -343,7 +350,8 @@ ped2com <- function(ped, component,
             new_neighbor <- neighbor[new]
             new_gen <- proposed[new]
 
-            # Duplicate parent-child edges should not enqueue a vertex twice.
+            # Avoid enqueueing the same row twice if duplicate edges are
+            # present in the pedigree.
             keep <- !duplicated(new_neighbor)
             new_neighbor <- new_neighbor[keep]
             new_gen <- new_gen[keep]
@@ -360,38 +368,19 @@ ped2com <- function(ped, component,
         gen[component] <- gen[component] - min(gen[component]) + 1L
       }
     } else {
-      # With no parent-child edges, every pedigree row is a first-generation
-      # singleton.
       gen[] <- 1L
     }
-
-    # ped2graph can include parent IDs that are referenced but have no row in
-    # ped. Return generations only for the rows represented in the working
-    # pedigree, in pedigree order.
-    ped_ids <- as.character(ped$ID)
-    gen <- gen[ped_ids]
 
     gen <- .subsetKeepIds(
       component = gen,
       keep_ids = config$keep_ids,
-      available_ids = ped_ids,
+      available_ids = as.character(ped$ID),
       config = config,
       verbose_message = "Subsetting generation component to %d target individuals\n"
     )
 
     return(gen)
   }
-
-  #
-  # Step 1: Construct parent-child adjacency matrix
-
-  ## A. Resume from Checkpoint if Needed
-  ## Initialize variables
-  list_of_adjacencies <- .loadOrComputeParList(
-    checkpoint_files = checkpoint_files,
-    ped = ped,
-    config = config
-  )
 
   ## B. Resume loop from the next uncomputed index
 
