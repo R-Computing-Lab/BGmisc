@@ -2,7 +2,7 @@
 % Please edit documentation in R/buildComponentWrappers.R
 \name{ped2gen}
 \alias{ped2gen}
-\title{Take a pedigree and turn it into a generation relatedness matrix. It computes the rank of the generation matrix, which is the number of generations separating two individuals}
+\title{Return the default generation component for a pedigree. \\code{ped2gen()} calls \\code{ped2com(component = "generation")}; the \\code{"generation"} alias currently resolves to \\code{"generation depth"}.}
 \usage{
 ped2gen(
   ped,
@@ -66,7 +66,7 @@ ped2gen(
 \item{...}{additional arguments to be passed to \code{\link{ped2com}}}
 }
 \description{
-Take a pedigree and turn it into a generation relatedness matrix. It computes the rank of the generation matrix, which is the number of generations separating two individuals
+Return the default generation component for a pedigree. \\code{ped2gen()} calls \\code{ped2com(component = "generation")}; the \\code{"generation"} alias currently resolves to \\code{"generation depth"}.
 }
 \details{
 The algorithms and methodologies used in this function are further discussed and exemplified in the vignette titled "examplePedigreeFunctions". For more advanced scenarios and detailed explanations, consult this vignette.
