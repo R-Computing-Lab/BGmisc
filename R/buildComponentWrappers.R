@@ -135,7 +135,7 @@ ped2cn <- function(ped, max_gen = 25, sparse = TRUE, verbose = FALSE,
     ...
   )
 }
-#' Take a pedigree and turn it into a generation relatedness matrix. It computes the rank of the generation matrix, which is the number of generations separating two individuals
+#' Return the default generation component for a pedigree. code{ped2gen()} calls code{ped2com(component = "generation")}; the code{"generation"} alias currently resolves to code{"generation depth"}.
 #' @inheritParams ped2com
 #' @inherit ped2com details
 #' @export
