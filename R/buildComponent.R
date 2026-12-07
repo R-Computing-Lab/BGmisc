@@ -1,6 +1,6 @@
 #' Take a pedigree and turn it into a relatedness matrix
 #' @param ped a pedigree dataset.  Needs ID, momID, and dadID columns
-#' @param component character. Which component of the pedigree to return. For generation calculations, \\code{"generation"} is the default alias (currently \\code{"generation depth"}); use \\code{"generation row"} or \\code{"generation depth"} to select an implementation explicitly. See Details.
+#' @param component character. Which component of the pedigree to return. For generation calculations, \\code{"generation"} is the default alias (currently \\code{"generation_depth"}); use \\code{"generation_row"} or \\code{"generation_depth"} to select an implementation explicitly. See Details.
 #' @param max_gen the maximum number of iterations that the adjacency matrix is multiplied to get the relatedness matrix. `Inf` uses as many iterations as there are in the data. Defaults to 25.
 #' @param sparse logical.  If TRUE, use and return sparse matrices from Matrix package
 #' @param verbose logical.  If TRUE, print progress through stages of algorithm
@@ -108,8 +108,8 @@ ped2com <- function(ped, component,
   config$component <- match.arg(tolower(config$component),
     choices = c(
       "generation",
-      "generation row",
-      "generation depth",
+      "generation_row",
+      "generation_depth",
       "additive",
       "common nuclear",
       "mitochondrial",
@@ -122,7 +122,7 @@ ped2com <- function(ped, component,
   # behavior as the default for backward compatibility. To change the default
   # later, only this mapping needs to change.
   if (config$component == "generation") {
-    config$component <- "generation depth"
+    config$component <- "generation_depth"
   }
 
 
@@ -276,7 +276,7 @@ ped2com <- function(ped, component,
   )
 
   # Generation row only needs the parent-child edge list computed above. For
-  # generation row/depth, additive, and distance, iss is the child row and jss is the
+  # generation_row/depth, additive, and distance, iss is the child row and jss is the
   # parent row.  Traverse those edges in both directions to assign each person
   # to a pedigree row:
   #
@@ -285,7 +285,7 @@ ped2com <- function(ped, component,
   #
   # This avoids constructing isPar and avoids the RAM A, A^2, A^3, ... path
   # tracing used by the other components.
-  if (config$component == "generation row") {
+  if (config$component == "generation_row") {
     child <- as.integer(list_of_adjacencies$iss)
     parent <- as.integer(list_of_adjacencies$jss)
 
@@ -348,7 +348,7 @@ ped2com <- function(ped, component,
           if (any(known) &&
             any(gen[neighbor[known]] != proposed[known])) {
             stop(
-              "Pedigree cannot be assigned to discrete generation rows: ",
+              "Pedigree cannot be assigned to discrete generation_rows: ",
               "conflicting parent-child paths imply different generations ",
               "for the same individual."
             )
@@ -565,7 +565,7 @@ ped2com <- function(ped, component,
     saveRDS(r, file = checkpoint_files$ram_checkpoint, compress = config$compress)
   }
 
-  if (config$component == "generation depth") {
+  if (config$component == "generation_depth") {
     gen <- .subsetKeepIds(
       component = gen,
       keep_ids = config$keep_ids,
@@ -893,7 +893,7 @@ ped2com <- function(ped, component,
 #' @inheritParams ped2com
 .assignParentValue <- function(component) {
   # Set parent values depending on the component type
-  if (component %in% c("generation", "generation row", "generation depth", "additive", "distance")) {
+  if (component %in% c("generation", "generation_row", "generation_depth", "additive", "distance")) {
     parVal <- .5
   } else if (component %in%
     c("common nuclear", "mitochondrial", "mtdna", "mitochondria")) {
