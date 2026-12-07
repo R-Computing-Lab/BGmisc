@@ -278,6 +278,35 @@ test_that("ped2gen returns pedigree row generations for hazard", {
 })
 
 
+test_that("ped2gen depth method preserves original ancestor-depth behavior", {
+  data(hazard)
+
+  gen <- ped2gen(
+    hazard,
+    generation_method = "depth",
+    sparse = FALSE
+  )
+
+  founders <- is.na(hazard$momID) & is.na(hazard$dadID)
+
+  expect_true(all(gen[founders] == 1))
+  expect_equal(
+    unname(gen[!founders]),
+    as.integer(hazard$gen[!founders])
+  )
+})
+
+
+test_that("ped2gen validates generation_method", {
+  data(hazard)
+
+  expect_error(
+    ped2gen(hazard, generation_method = "unknown"),
+    "'arg' should be one of"
+  )
+})
+
+
 test_that("ped2gen places later entrants from children and propagates the row", {
   ped <- data.frame(
     ID = 1:8,
