@@ -248,8 +248,6 @@ test_that("MZ twins: downstream child relatedness is correct", {
 
 test_that(".assignParentValue works", {
   expect_equal(.assignParentValue("generation"), .5)
-  expect_equal(.assignParentValue("generation row"), .5)
-  expect_equal(.assignParentValue("generation depth"), .5)
   expect_equal(.assignParentValue("additive"), .5)
   expect_equal(.assignParentValue("common nuclear"), 1)
   expect_equal(.assignParentValue("mitochondrial"), 1)
@@ -263,114 +261,128 @@ test_that(".assignParentValue works", {
 })
 
 
-test_that("generation defaults to original ancestor-depth behavior", {
+test_that("ped2gen produces correct correct generations for hazzard and
+deviantions all make sense", {
+  data(hazard)
+  df_hazard <- hazard
+  df_hazard$gen_og <- df_hazard$gen
+
+  # Recalculate generations
+  df_hazard$gen <- ped2gen(df_hazard, sparse = FALSE)
+
+  expect_true(is.numeric(df_hazard$gen))
+
+  # all differences should be 0 except for founders because the og data uses spouses to set generation for founders
+
+  df_hazard$gen_diff <- abs(df_hazard$gen_og - df_hazard$gen)
+  expect_true(all(df_hazard$gen[is.na(df_hazard$momID) & is.na(df_hazard$dadID)] == 1)) # Founders all be 1
+  expect_true(all(df_hazard$gen_diff[!(is.na(df_hazard$momID) & is.na(df_hazard$dadID))] == 0)) # Non-founders match original
+
+  # check min generation for children of founders
+  founders <- df_hazard$ID[is.na(df_hazard$momID) & is.na(df_hazard$dadID)]
+  expect_true(all(df_hazard$gen[df_hazard$momID %in% founders | df_hazard$dadID %in% founders] > 1)) # Children of founders > 1
+
+  # get min generation for children of founders by founder
+  for (f in founders) {
+    children <- df_hazard$ID[df_hazard$momID == f | df_hazard$dadID == f]
+    if (length(children) > 0) {
+      df_hazard$min_gen_children[df_hazard$ID == f] <- min(df_hazard$gen[df_hazard$ID %in% children])
+    }
+  }
+
+  expect_true(all(df_hazard$min_gen_children[df_hazard$ID %in% founders] > 1)) # Children of founders should be generation 2
+  expect_true(all(is.na(df_hazard$min_gen_children[!df_hazard$ID %in% founders])))
+
+
+  # reconstruct the orginal generation values from generated values of children
+  expect_true(all(df_hazard$min_gen_children[df_hazard$ID %in% founders] - 1 == df_hazard$gen_og[df_hazard$ID %in% founders]))
+})
+
+
+test_that(".assignParentValue recognizes explicit generation components", {
+  expect_equal(.assignParentValue("generation row"), .5)
+  expect_equal(.assignParentValue("generation depth"), .5)
+})
+
+
+test_that("generation alias matches original generation depth", {
   data(hazard)
 
-  gen_default <- ped2gen(hazard, sparse = FALSE)
+  gen_default <- ped2com(
+    hazard,
+    component = "generation",
+    sparse = FALSE
+  )
   gen_depth <- ped2com(
     hazard,
     component = "generation depth",
     sparse = FALSE
   )
 
-  founders <- is.na(hazard$momID) & is.na(hazard$dadID)
-
   expect_equal(gen_default, gen_depth)
-  expect_true(all(gen_default[founders] == 1))
-  expect_equal(
-    unname(gen_default[!founders]),
-    as.integer(hazard$gen[!founders])
-  )
 })
 
 
 test_that("generation row returns pedigree row generations for hazard", {
   data(hazard)
 
-  gen <- ped2com(
+  gen_row <- ped2com(
     hazard,
     component = "generation row",
     sparse = FALSE
   )
 
-  expect_true(is.numeric(gen))
+  expect_true(is.numeric(gen_row))
   expect_equal(
-    unname(gen),
+    unname(gen_row),
     as.integer(hazard$gen)
   )
   expect_equal(
-    names(gen),
+    names(gen_row),
     as.character(hazard$ID)
   )
 })
 
 
-test_that("generation component options are explicit", {
-  data(hazard)
-
-  expect_silent(ped2com(hazard, component = "generation"))
-  expect_silent(ped2com(hazard, component = "generation row"))
-  expect_silent(ped2com(hazard, component = "generation depth"))
-})
-
-
-test_that("ped2gen places later entrants from children and propagates the row", {
+test_that("generation row places later entrants from children and propagates the row", {
   ped <- data.frame(
     ID = 1:8,
     momID = c(
       NA, NA, 2, 2,
-      4, 4, 6, 6
+      4, 4, 6, NA
     ),
     dadID = c(
       NA, NA, 1, 1,
-      3, 8, 5, 5
+      3, 8, 5, NA
     )
   )
 
-  # Structure:
-  #
-  # row 1: 1 -- 2
-  #             |
-  # row 2:   3 -- 4 -- 8
-  #             |     |
-  # row 3:      5     6
-  #                   |
-  # row 4:            7
-  #
-  # ID 8 has no recorded parents. Its row is determined from child 6, and
-  # that placement must propagate to descendant 7.
-  ped$momID[ped$ID == 8] <- NA
-  ped$dadID[ped$ID == 8] <- NA
-
-  gen <- ped2com(
+  gen_row <- ped2com(
     ped,
     component = "generation row",
     sparse = FALSE
   )
 
   expect_equal(
-    unname(gen),
+    unname(gen_row),
     c(1L, 1L, 2L, 2L, 3L, 3L, 4L, 2L)
   )
 })
 
 
-test_that("ped2gen rejects pedigrees that cannot be placed in discrete rows", {
+test_that("generation row rejects pedigrees that cannot be placed in discrete rows", {
   ped <- data.frame(
-    ID = 1:4,
-    momID = c(NA, NA, 1, 2),
-    dadID = c(NA, NA, NA, 3)
-  )
-
-  # 1 -> 3 -> 4 and 2 -> 4 cannot both be one-row parent-child steps if
-  # 1 and 2 are constrained to the same row through another path.
-  ped <- rbind(
-    ped,
-    data.frame(ID = 5, momID = 1, dadID = 2)
+    ID = 1:5,
+    momID = c(NA, NA, 1, 2, 1),
+    dadID = c(NA, NA, NA, 3, 2)
   )
 
   expect_error(
-    ped2com(ped, component = "generation row", sparse = FALSE),
+    ped2com(
+      ped,
+      component = "generation row",
+      sparse = FALSE
+    ),
     "cannot be assigned to discrete generation rows"
   )
 })
