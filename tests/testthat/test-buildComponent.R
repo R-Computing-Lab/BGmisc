@@ -248,6 +248,8 @@ test_that("MZ twins: downstream child relatedness is correct", {
 
 test_that(".assignParentValue works", {
   expect_equal(.assignParentValue("generation"), .5)
+  expect_equal(.assignParentValue("generation row"), .5)
+  expect_equal(.assignParentValue("generation depth"), .5)
   expect_equal(.assignParentValue("additive"), .5)
   expect_equal(.assignParentValue("common nuclear"), 1)
   expect_equal(.assignParentValue("mitochondrial"), 1)
