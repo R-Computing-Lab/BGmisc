@@ -18,7 +18,6 @@
 #' @param chunk_size numeric. If greater than 1 is Number of rows per chunk when \code{transpose_method = "chunked"}. Defaults to 1000. If less than or equal to 1, the entire matrix is processed in a single chunk.
 #' @param keep_ids character vector of IDs to retain in the final relatedness matrix. When supplied, only the rows of \code{r2} corresponding to these IDs are used in the tcrossprod, so the result is a \code{length(keep_ids) x length(keep_ids)} matrix. All columns of \code{r2} are retained during the multiplication so relatedness values remain correct. IDs not found in the pedigree are silently dropped with a warning.
 #' @param adjacency_method character. The method to use for computing the adjacency matrix.  Options are "loop", "indexed", direct or beta
-#' @param generation_method character. Method used when `component = "generation"`. `"row"` (default) assigns each person to a pedigree row by traversing parent-child edges in both directions. `"depth"` preserves the original implementation, defined as one plus the deepest recorded ancestral path from the RAM adjacency powers.
 #' @param isChild_method character. The method to use for computing the isChild matrix.  Options are "classic" or "partialparent"
 #' @param repair_rowless_parents logical. If TRUE, automatically correct for parents referenced in momID/dadID that have no row of their own in \code{ped} (e.g., unrecorded founder stock), before computing relatedness. Without this, such parents are still treated as "known" for the purposes of \code{isChild_method = "partialparent"} even though their genetic contribution cannot be traced, which understates diagonal relatedness and drops covariance between siblings who share the missing parent. How the correction is applied is controlled by \code{rowless_parents_method}. Defaults to FALSE, in which case a warning is issued instead.
 #' @param rowless_parents_method character. How to apply the \code{repair_rowless_parents} correction. \code{"rows"} (default) adds one placeholder founder row per unique missing parent ID (not one per affected child) to a working copy of \code{ped}, then restricts the returned matrix back to the original individuals via \code{keep_ids} unless \code{keep_ids} is already supplied. \code{"schur"} applies a Schur complement on the block-triangular RAM system -- for each missing parent, its already-known children define a rank-1 update (\code{v \%*\% t(v)}, where \code{v} is that parent's traced genetic contribution to every individual, computed from the existing RAM matrix) which is added to the relatedness matrix at the tcrossprod step. \code{"schur"} currently only supports \code{component = "additive"}.
@@ -43,7 +42,6 @@ ped2com <- function(ped, component,
                     chunk_size = 1000L,
                     keep_ids = NULL,
                     adjacency_method = "direct",
-                    generation_method = "row",
                     isChild_method = "partialparent",
                     repair_rowless_parents = FALSE,
                     rowless_parents_method = "rows",
@@ -76,7 +74,6 @@ ped2com <- function(ped, component,
     standardize_colnames = standardize_colnames,
     transpose_method = transpose_method,
     adjacency_method = adjacency_method,
-    generation_method = generation_method,
     isChild_method = isChild_method,
     repair_rowless_parents = repair_rowless_parents,
     rowless_parents_method = rowless_parents_method,
@@ -111,6 +108,7 @@ ped2com <- function(ped, component,
   config$component <- match.arg(tolower(config$component),
     choices = c(
       "generation",
+      "generation depth",
       "additive",
       "common nuclear",
       "mitochondrial",
@@ -119,10 +117,6 @@ ped2com <- function(ped, component,
     )
   )
 
-  config$generation_method <- match.arg(
-    tolower(config$generation_method),
-    choices = c("row", "depth")
-  )
 
   transpose_method_options <- c(
     "tcrossprod", "crossprod", "star",
@@ -283,7 +277,7 @@ ped2com <- function(ped, component,
   #
   # This avoids constructing isPar and avoids the RAM A, A^2, A^3, ... path
   # tracing used by the other components.
-  if (config$component == "generation" && config$generation_method == "row") {
+  if (config$component == "generation") {
     child <- as.integer(list_of_adjacencies$iss)
     parent <- as.integer(list_of_adjacencies$jss)
 
@@ -563,7 +557,7 @@ ped2com <- function(ped, component,
     saveRDS(r, file = checkpoint_files$ram_checkpoint, compress = config$compress)
   }
 
-  if (config$component == "generation" && config$generation_method == "depth") {
+  if (config$component == "generation depth") {
     gen <- .subsetKeepIds(
       component = gen,
       keep_ids = config$keep_ids,
@@ -891,7 +885,7 @@ ped2com <- function(ped, component,
 #' @inheritParams ped2com
 .assignParentValue <- function(component) {
   # Set parent values depending on the component type
-  if (component %in% c("generation", "additive", "distance")) {
+  if (component %in% c("generation", "generation depth", "additive", "distance")) {
     parVal <- .5
   } else if (component %in%
     c("common nuclear", "mitochondrial", "mtdna", "mitochondria")) {
