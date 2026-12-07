@@ -261,10 +261,35 @@ test_that(".assignParentValue works", {
 })
 
 
-test_that("ped2gen returns pedigree row generations for hazard", {
+test_that("generation defaults to original ancestor-depth behavior", {
   data(hazard)
 
-  gen <- ped2gen(hazard, sparse = FALSE)
+  gen_default <- ped2gen(hazard, sparse = FALSE)
+  gen_depth <- ped2com(
+    hazard,
+    component = "generation depth",
+    sparse = FALSE
+  )
+
+  founders <- is.na(hazard$momID) & is.na(hazard$dadID)
+
+  expect_equal(gen_default, gen_depth)
+  expect_true(all(gen_default[founders] == 1))
+  expect_equal(
+    unname(gen_default[!founders]),
+    as.integer(hazard$gen[!founders])
+  )
+})
+
+
+test_that("generation row returns pedigree row generations for hazard", {
+  data(hazard)
+
+  gen <- ped2com(
+    hazard,
+    component = "generation row",
+    sparse = FALSE
+  )
 
   expect_true(is.numeric(gen))
   expect_equal(
@@ -278,32 +303,12 @@ test_that("ped2gen returns pedigree row generations for hazard", {
 })
 
 
-test_that("ped2gen depth method preserves original ancestor-depth behavior", {
+test_that("generation component options are explicit", {
   data(hazard)
 
-  gen <- ped2gen(
-    hazard,
-    generation_method = "depth",
-    sparse = FALSE
-  )
-
-  founders <- is.na(hazard$momID) & is.na(hazard$dadID)
-
-  expect_true(all(gen[founders] == 1))
-  expect_equal(
-    unname(gen[!founders]),
-    as.integer(hazard$gen[!founders])
-  )
-})
-
-
-test_that("ped2gen validates generation_method", {
-  data(hazard)
-
-  expect_error(
-    ped2gen(hazard, generation_method = "unknown"),
-    "'arg' should be one of"
-  )
+  expect_silent(ped2com(hazard, component = "generation"))
+  expect_silent(ped2com(hazard, component = "generation row"))
+  expect_silent(ped2com(hazard, component = "generation depth"))
 })
 
 
@@ -335,7 +340,11 @@ test_that("ped2gen places later entrants from children and propagates the row", 
   ped$momID[ped$ID == 8] <- NA
   ped$dadID[ped$ID == 8] <- NA
 
-  gen <- ped2gen(ped, sparse = FALSE)
+  gen <- ped2com(
+    ped,
+    component = "generation row",
+    sparse = FALSE
+  )
 
   expect_equal(
     unname(gen),
@@ -359,7 +368,7 @@ test_that("ped2gen rejects pedigrees that cannot be placed in discrete rows", {
   )
 
   expect_error(
-    ped2gen(ped, sparse = FALSE),
+    ped2com(ped, component = "generation row", sparse = FALSE),
     "cannot be assigned to discrete generation rows"
   )
 })
