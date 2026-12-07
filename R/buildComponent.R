@@ -108,6 +108,7 @@ ped2com <- function(ped, component,
   config$component <- match.arg(tolower(config$component),
     choices = c(
       "generation",
+      "generation row",
       "generation depth",
       "additive",
       "common nuclear",
@@ -116,6 +117,13 @@ ped2com <- function(ped, component,
       "distance"
     )
   )
+
+  # "generation" is the public/default alias. Keep the original ancestor-depth
+  # behavior as the default for backward compatibility. To change the default
+  # later, only this mapping needs to change.
+  if (config$component == "generation") {
+    config$component <- "generation depth"
+  }
 
 
   transpose_method_options <- c(
@@ -267,8 +275,8 @@ ped2com <- function(ped, component,
     config = config
   )
 
-  # Generation only needs the parent-child edge list computed above.  For the
-  # generation/additive/distance adjacency, iss is the child row and jss is the
+  # Generation row only needs the parent-child edge list computed above. For
+  # generation row/depth, additive, and distance, iss is the child row and jss is the
   # parent row.  Traverse those edges in both directions to assign each person
   # to a pedigree row:
   #
@@ -277,7 +285,7 @@ ped2com <- function(ped, component,
   #
   # This avoids constructing isPar and avoids the RAM A, A^2, A^3, ... path
   # tracing used by the other components.
-  if (config$component == "generation") {
+  if (config$component == "generation row") {
     child <- as.integer(list_of_adjacencies$iss)
     parent <- as.integer(list_of_adjacencies$jss)
 
@@ -885,7 +893,7 @@ ped2com <- function(ped, component,
 #' @inheritParams ped2com
 .assignParentValue <- function(component) {
   # Set parent values depending on the component type
-  if (component %in% c("generation", "generation depth", "additive", "distance")) {
+  if (component %in% c("generation row", "generation depth", "additive", "distance")) {
     parVal <- .5
   } else if (component %in%
     c("common nuclear", "mitochondrial", "mtdna", "mitochondria")) {
