@@ -1,6 +1,6 @@
 #' Take a pedigree and turn it into a relatedness matrix
 #' @param ped a pedigree dataset.  Needs ID, momID, and dadID columns
-#' @param component character. Which component of the pedigree to return. For generation calculations, code{"generation"} is the default alias (currently code{"generation depth"}); use code{"generation row"} or code{"generation depth"} to select an implementation explicitly. See Details.
+#' @param component character. Which component of the pedigree to return. For generation calculations, \\code{"generation"} is the default alias (currently \\code{"generation depth"}); use \\code{"generation row"} or \\code{"generation depth"} to select an implementation explicitly. See Details.
 #' @param max_gen the maximum number of iterations that the adjacency matrix is multiplied to get the relatedness matrix. `Inf` uses as many iterations as there are in the data. Defaults to 25.
 #' @param sparse logical.  If TRUE, use and return sparse matrices from Matrix package
 #' @param verbose logical.  If TRUE, print progress through stages of algorithm
