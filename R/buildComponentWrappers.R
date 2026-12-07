@@ -135,7 +135,7 @@ ped2cn <- function(ped, max_gen = 25, sparse = TRUE, verbose = FALSE,
     ...
   )
 }
-#' Return the default generation component for a pedigree. code{ped2gen()} calls code{ped2com(component = "generation")}; the code{"generation"} alias currently resolves to code{"generation depth"}.
+#' Return the default generation component for a pedigree. \\code{ped2gen()} calls \\code{ped2com(component = "generation")}; the \\code{"generation"} alias currently resolves to \\code{"generation depth"}.
 #' @inheritParams ped2com
 #' @inherit ped2com details
 #' @export
