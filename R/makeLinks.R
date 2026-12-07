@@ -98,6 +98,7 @@ com2links <- function(
 
   # Extract IDs only from the smallest matrix.
   guide_ids <- dimnames(guide_mat)[[1]]
+
   if (is.null(guide_ids) || length(guide_ids) == 0L) {
     stop("Could not extract IDs from the smallest matrix.")
   }

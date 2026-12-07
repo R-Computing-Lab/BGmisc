@@ -394,7 +394,7 @@ ped2com <- function(ped, component,
   # bias-precision tradeoff. how much percision do we need to get unbiased estimates? not a lot
   while (mtSum != 0 && count < maxCount) {
     r <- r + newIsPar
-    gen <- gen + (Matrix::rowSums(newIsPar) > 0)
+    gen <- gen + (Matrix::rowSums(newIsPar) > 0) # adds 1 to the generation count for each individual that has a new ancestor in this iteration
 
     # Record first-hit ancestor distances.  At this point newIsPar = A^(count+1),
     # so the step count for these entries is count + 1.
