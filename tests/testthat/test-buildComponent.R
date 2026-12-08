@@ -298,6 +298,96 @@ deviantions all make sense", {
   expect_true(all(df_hazard$min_gen_children[df_hazard$ID %in% founders] - 1 == df_hazard$gen_og[df_hazard$ID %in% founders]))
 })
 
+
+test_that(".assignParentValue recognizes explicit generation components", {
+  expect_equal(.assignParentValue("generation row"), .5)
+  expect_equal(.assignParentValue("generation depth"), .5)
+})
+
+
+test_that("generation alias matches original generation depth", {
+  data(hazard)
+
+  gen_default <- ped2com(
+    hazard,
+    component = "generation",
+    sparse = FALSE
+  )
+  gen_depth <- ped2com(
+    hazard,
+    component = "generation depth",
+    sparse = FALSE
+  )
+
+  expect_equal(gen_default, gen_depth)
+})
+
+
+test_that("generation row returns pedigree row generations for hazard", {
+  data(hazard)
+
+  gen_row <- ped2com(
+    hazard,
+    component = "generation row",
+    sparse = FALSE
+  )
+
+  expect_true(is.numeric(gen_row))
+  expect_equal(
+    unname(gen_row),
+    as.integer(hazard$gen)
+  )
+  expect_equal(
+    names(gen_row),
+    as.character(hazard$ID)
+  )
+})
+
+
+test_that("generation row places later entrants from children and propagates the row", {
+  ped <- data.frame(
+    ID = 1:8,
+    momID = c(
+      NA, NA, 2, 2,
+      4, 4, 6, NA
+    ),
+    dadID = c(
+      NA, NA, 1, 1,
+      3, 8, 5, NA
+    )
+  )
+
+  gen_row <- ped2com(
+    ped,
+    component = "generation row",
+    sparse = FALSE
+  )
+
+  expect_equal(
+    unname(gen_row),
+    c(1L, 1L, 2L, 2L, 3L, 3L, 4L, 2L)
+  )
+})
+
+
+test_that("generation row rejects pedigrees that cannot be placed in discrete rows", {
+  ped <- data.frame(
+    ID = 1:5,
+    momID = c(NA, NA, 1, 2, 1),
+    dadID = c(NA, NA, NA, 3, 2)
+  )
+
+  expect_error(
+    ped2com(
+      ped,
+      component = "generation row",
+      sparse = FALSE
+    ),
+    "cannot be assigned to discrete generation rows"
+  )
+})
+
+
 # ── ram_checkpoint ────────────────────────────────────────────────────────────
 
 test_that("resume loads ram_checkpoint and skips RAM loop when mid-loop files absent", {

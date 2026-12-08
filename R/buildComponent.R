@@ -1,6 +1,6 @@
 #' Take a pedigree and turn it into a relatedness matrix
 #' @param ped a pedigree dataset.  Needs ID, momID, and dadID columns
-#' @param component character.  Which component of the pedigree to return.  See Details.
+#' @param component character. Which component of the pedigree to return. For generation calculations, \\code{"generation"} is the default alias (currently \\code{"generation depth"}); use \\code{"generation row"} or \\code{"generation depth"} to select an implementation explicitly. See Details.
 #' @param max_gen the maximum number of iterations that the adjacency matrix is multiplied to get the relatedness matrix. `Inf` uses as many iterations as there are in the data. Defaults to 25.
 #' @param sparse logical.  If TRUE, use and return sparse matrices from Matrix package
 #' @param verbose logical.  If TRUE, print progress through stages of algorithm
@@ -108,6 +108,8 @@ ped2com <- function(ped, component,
   config$component <- match.arg(tolower(config$component),
     choices = c(
       "generation",
+      "generation row",
+      "generation depth",
       "additive",
       "common nuclear",
       "mitochondrial",
@@ -115,6 +117,14 @@ ped2com <- function(ped, component,
       "distance"
     )
   )
+
+  # "generation" is the public/default alias. Keep the original ancestor-depth
+  # behavior as the default for backward compatibility. To change the default
+  # later, only this mapping needs to change.
+  if (config$component == "generation") {
+    config$component <- "generation depth"
+  }
+
 
   transpose_method_options <- c(
     "tcrossprod", "crossprod", "star",
@@ -264,6 +274,123 @@ ped2com <- function(ped, component,
     ped = ped,
     config = config
   )
+
+  # Generation row only needs the parent-child edge list computed above. For
+  # generation row/depth, additive, and distance, iss is the child row and jss is the
+  # parent row.  Traverse those edges in both directions to assign each person
+  # to a pedigree row:
+  #
+  #   parent -> child : +1
+  #   child  -> parent: -1
+  #
+  # This avoids constructing isPar and avoids the RAM A, A^2, A^3, ... path
+  # tracing used by the other components.
+  if (config$component == "generation row") {
+    child <- as.integer(list_of_adjacencies$iss)
+    parent <- as.integer(list_of_adjacencies$jss)
+
+    gen <- rep.int(NA_integer_, config$nr)
+    names(gen) <- as.character(ped$ID)
+
+    if (length(child) > 0L) {
+      n_edges <- length(child)
+
+      # Make each pedigree edge traversable in both directions.  These are
+      # integer row indices already produced by the adjacency builder, so no
+      # graph object or ID remapping is needed.
+      from <- c(parent, child)
+      to <- c(child, parent)
+      step <- c(
+        rep.int(1L, n_edges),
+        rep.int(-1L, n_edges)
+      )
+
+      # Group incident edges by source row. Radix ordering keeps this close to
+      # linear for integer pedigree row indices.
+      ord <- order(from, method = "radix")
+      from <- from[ord]
+      to <- to[ord]
+      step <- step[ord]
+
+      degree <- tabulate(from, nbins = config$nr)
+      edge_end <- cumsum(degree)
+      edge_start <- edge_end - degree + 1L
+
+      # One reusable queue is enough for every connected component.
+      queue <- integer(config$nr)
+
+      for (root in seq_len(config$nr)) {
+        if (!is.na(gen[root])) {
+          next
+        }
+
+        # The absolute starting value is arbitrary. Relative row differences
+        # are fixed by the graph; the component is shifted to start at 1 below.
+        gen[root] <- 0L
+        head <- 1L
+        tail <- 1L
+        queue[1L] <- root
+
+        while (head <= tail) {
+          current <- queue[head]
+          head <- head + 1L
+
+          if (degree[current] == 0L) {
+            next
+          }
+
+          edge_idx <- edge_start[current]:edge_end[current]
+          neighbor <- to[edge_idx]
+          proposed <- gen[current] + step[edge_idx]
+
+          known <- !is.na(gen[neighbor])
+
+          if (any(known) &&
+            any(gen[neighbor[known]] != proposed[known])) {
+            stop(
+              "Pedigree cannot be assigned to discrete generation rows: ",
+              "conflicting parent-child paths imply different generations ",
+              "for the same individual."
+            )
+          }
+
+          new <- !known
+
+          if (any(new)) {
+            new_neighbor <- neighbor[new]
+            new_gen <- proposed[new]
+
+            # Avoid enqueueing the same row twice if duplicate edges are
+            # present in the pedigree.
+            keep <- !duplicated(new_neighbor)
+            new_neighbor <- new_neighbor[keep]
+            new_gen <- new_gen[keep]
+
+            gen[new_neighbor] <- new_gen
+
+            n_new <- length(new_neighbor)
+            queue[(tail + 1L):(tail + n_new)] <- new_neighbor
+            tail <- tail + n_new
+          }
+        }
+
+        component <- queue[seq_len(tail)]
+        gen[component] <- gen[component] - min(gen[component]) + 1L
+      }
+    } else {
+      gen[] <- 1L
+    }
+
+    gen <- .subsetKeepIds(
+      component = gen,
+      keep_ids = config$keep_ids,
+      available_ids = as.character(ped$ID),
+      config = config,
+      verbose_message = "Subsetting generation component to %d target individuals\n"
+    )
+
+    return(gen)
+  }
 
   ## B. Resume loop from the next uncomputed index
 
@@ -438,7 +565,7 @@ ped2com <- function(ped, component,
     saveRDS(r, file = checkpoint_files$ram_checkpoint, compress = config$compress)
   }
 
-  if (config$component == "generation") { # no need to do the rest
+  if (config$component == "generation depth") { # no need to do the rest
     gen <- .subsetKeepIds(
       component = gen,
       keep_ids = config$keep_ids,
@@ -766,7 +893,7 @@ ped2com <- function(ped, component,
 #' @inheritParams ped2com
 .assignParentValue <- function(component) {
   # Set parent values depending on the component type
-  if (component %in% c("generation", "additive", "distance")) {
+  if (component %in% c("generation", "generation row", "generation depth", "additive", "distance")) {
     parVal <- .5
   } else if (component %in%
     c("common nuclear", "mitochondrial", "mtdna", "mitochondria")) {
