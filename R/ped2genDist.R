@@ -149,6 +149,7 @@
 #'
 #' @return A single numeric value, or \code{NA} if no genealogical path exists.
 #' @seealso \code{\link{ped2genDist}}, \code{\link{ped2genDistFocal}}
+#' @importFrom stats setNames
 #' @export
 getGenDist <- function(ped, id1, id2,
                        method = c(

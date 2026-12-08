@@ -35,8 +35,7 @@ Imports:
     igraph,
     Matrix,
     methods,
-    stats,
-    stringr
+    stats
 Suggests: 
     corrplot,
     discord,
@@ -52,6 +51,7 @@ Suggests:
     rmarkdown,
     testthat (>= 3.0.0),
     tidyverse,
+    stringr,
     withr
 VignetteBuilder: 
     knitr

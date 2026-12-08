@@ -89,5 +89,6 @@ importFrom(stats,
   na.omit,
   pnorm,
   qnorm,
-  runif
+  runif,
+  setNames
 )
