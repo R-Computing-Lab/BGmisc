@@ -1,3 +1,116 @@
+# ── Internal helpers ───────────────────────────────────────────────────────────
+
+test_that(".assignParentValue works", {
+  expect_equal(.assignParentValue("generation"), .5)
+  expect_equal(.assignParentValue("additive"), .5)
+  expect_equal(.assignParentValue("generation row"), .5)
+  expect_equal(.assignParentValue("generation depth"), .5)
+  expect_equal(.assignParentValue("common nuclear"), 1)
+  expect_equal(.assignParentValue("mitochondrial"), 1)
+  expect_equal(.assignParentValue("mtdna"), 1)
+  expect_equal(.assignParentValue("mitochondria"), 1)
+
+  expect_error(
+    .assignParentValue("unknown component"),
+    "Don't know how to set parental value"
+  )
+})
+
+
+# ── MZ twins: basic behavior ──────────────────────────────────────────────────
+
+test_that("MZ twins coded at relatedness 1 via twinID column (minimal data.frame)", {
+  # Simple pedigree: two parents and two MZ twin children
+  ped <- data.frame(
+    ID = c(1, 2, 3, 4),
+    momID = c(NA, NA, 2, 2),
+    dadID = c(NA, NA, 1, 1),
+    sex = c("M", "F", "M", "M"),
+    twinID = c(NA, NA, 4, 3),
+    zygosity = c(NA, NA, "MZ", "MZ")
+  )
+
+  # Without mz_twins: siblings get 0.5
+  r_no_mz <- ped2add(ped, mz_twins = FALSE, sparse = FALSE)
+  expect_equal(r_no_mz["3", "4"], 0.5)
+  expect_equal(r_no_mz["4", "3"], 0.5)
+
+  # With mz_twins: MZ twins get 1.0
+  r_mz <- ped2add(ped, mz_twins = TRUE, sparse = FALSE)
+  expect_equal(r_mz["3", "4"], 1.0)
+  expect_equal(r_mz["4", "3"], 1.0)
+
+  # Self-relatedness should still be 1
+  expect_equal(r_mz["3", "3"], 1.0)
+  expect_equal(r_mz["4", "4"], 1.0)
+
+  # Parent-child relatedness unchanged
+  expect_equal(r_mz["3", "1"], 0.5)
+  expect_equal(r_mz["4", "1"], 0.5)
+  expect_equal(r_mz["3", "2"], 0.5)
+  expect_equal(r_mz["4", "2"], 0.5)
+})
+
+test_that("MZ twins without zygosity column assumes all twinID pairs are MZ", {
+  ped <- data.frame(
+    ID = c(1, 2, 3, 4),
+    momID = c(NA, NA, 2, 2),
+    dadID = c(NA, NA, 1, 1),
+    sex = c("M", "F", "M", "M"),
+    twinID = c(NA, NA, 4, 3)
+  )
+
+  r_mz <- ped2add(ped, mz_twins = TRUE, sparse = FALSE)
+  expect_equal(r_mz["3", "4"], 1.0)
+  expect_equal(r_mz["4", "3"], 1.0)
+})
+
+test_that("DZ twins with zygosity column are NOT modified", {
+  ped <- data.frame(
+    ID = c(1, 2, 3, 4),
+    momID = c(NA, NA, 2, 2),
+    dadID = c(NA, NA, 1, 1),
+    sex = c("M", "F", "M", "F"),
+    twinID = c(NA, NA, 4, 3),
+    zygosity = c(NA, NA, "DZ", "DZ")
+  )
+
+  r_mz <- ped2add(ped, mz_twins = TRUE, sparse = FALSE)
+  # DZ twins remain at sibling relatedness = 0.5
+  expect_equal(r_mz["3", "4"], 0.5)
+  expect_equal(r_mz["4", "3"], 0.5)
+})
+
+
+# ── MZ twins: downstream relationships ────────────────────────────────────────
+
+test_that("MZ twins: downstream child relatedness is correct", {
+  # 3-generation pedigree: parents -> MZ twins -> twin2 has a child
+  ped <- data.frame(
+    ID = c(1, 2, 3, 4, 5, 6),
+    momID = c(NA, NA, 2, 2, NA, 4),
+    dadID = c(NA, NA, 1, 1, NA, 5),
+    sex = c("M", "F", "M", "M", "F", "M"),
+    twinID = c(NA, NA, 4, 3, NA, NA),
+    zygosity = c(NA, NA, "MZ", "MZ", NA, NA)
+  )
+
+  r_mz <- ped2add(ped, mz_twins = TRUE, sparse = FALSE)
+
+  # MZ twins at 1.0
+  expect_equal(r_mz["3", "4"], 1.0)
+
+  # Child of twin2 (ID=4) should be 0.5 to twin2 (parent)
+  expect_equal(r_mz["6", "4"], 0.5)
+
+  # Child of twin2 should ALSO be 0.5 to twin1 (genetically identical to parent)
+  expect_equal(r_mz["6", "3"], 0.5)
+
+  # Diagonal for both twins should be clean (no inflation)
+  expect_equal(r_mz["3", "3"], 1.0)
+  expect_equal(r_mz["4", "4"], 1.0)
+})
+
 test_that("MZ twins coded at relatedness 1 via twinID column", {
   # Simple pedigree: two parents and two MZ twin children
   ped <- potter
@@ -64,6 +177,8 @@ test_that("MZ twins coded at relatedness 1 via twinID column", {
 })
 
 
+# ── MZ twins: complex pedigrees ───────────────────────────────────────────────
+
 test_that("MZ twins coded at relatedness 1 via twinID column (complex pedigree)", {
   set.seed(1667)
   Ngen <- 5
@@ -79,8 +194,8 @@ test_that("MZ twins coded at relatedness 1 via twinID column (complex pedigree)"
     makeTwins(gen_twin = gen_twin)
 
   twinIDS <- findMZtwins(df_midgen_base,
-    returnRows = FALSE,
-    returnIDs = TRUE, returnAsList = FALSE
+                         returnRows = FALSE,
+                         returnIDs = TRUE, returnAsList = FALSE
   )
 
   moms_of_twins <- df_midgen_base$momID[df_midgen_base$ID %in% c(twinIDS$twin1_id, twinIDS$twin2_id)] %>% unique()
@@ -157,109 +272,58 @@ test_that("MZ twins coded at relatedness 1 via twinID column (complex pedigree)"
   }
 })
 
-test_that("MZ twins coded at relatedness 1 via twinID column (minimal data.frame)", {
-  # Simple pedigree: two parents and two MZ twin children
-  ped <- data.frame(
-    ID = c(1, 2, 3, 4),
-    momID = c(NA, NA, 2, 2),
-    dadID = c(NA, NA, 1, 1),
-    sex = c("M", "F", "M", "M"),
-    twinID = c(NA, NA, 4, 3),
-    zygosity = c(NA, NA, "MZ", "MZ")
-  )
 
-  # Without mz_twins: siblings get 0.5
-  r_no_mz <- ped2add(ped, mz_twins = FALSE, sparse = FALSE)
-  expect_equal(r_no_mz["3", "4"], 0.5)
-  expect_equal(r_no_mz["4", "3"], 0.5)
+# ── Generation components: API ────────────────────────────────────────────────
 
-  # With mz_twins: MZ twins get 1.0
-  r_mz <- ped2add(ped, mz_twins = TRUE, sparse = FALSE)
-  expect_equal(r_mz["3", "4"], 1.0)
-  expect_equal(r_mz["4", "3"], 1.0)
+test_that("generation component options are explicit", {
+  data(hazard)
 
-  # Self-relatedness should still be 1
-  expect_equal(r_mz["3", "3"], 1.0)
-  expect_equal(r_mz["4", "4"], 1.0)
-
-  # Parent-child relatedness unchanged
-  expect_equal(r_mz["3", "1"], 0.5)
-  expect_equal(r_mz["4", "1"], 0.5)
-  expect_equal(r_mz["3", "2"], 0.5)
-  expect_equal(r_mz["4", "2"], 0.5)
+  expect_silent(ped2com(hazard, component = "generation"))
+  expect_silent(ped2com(hazard, component = "generation row"))
+  expect_silent(ped2com(hazard, component = "generation depth"))
 })
 
-test_that("MZ twins without zygosity column assumes all twinID pairs are MZ", {
-  ped <- data.frame(
-    ID = c(1, 2, 3, 4),
-    momID = c(NA, NA, 2, 2),
-    dadID = c(NA, NA, 1, 1),
-    sex = c("M", "F", "M", "M"),
-    twinID = c(NA, NA, 4, 3)
+
+test_that("generation alias matches original generation depth", {
+  data(hazard)
+
+  gen_default <- ped2com(
+    hazard,
+    component = "generation",
+    sparse = FALSE
+  )
+  gen_depth <- ped2com(
+    hazard,
+    component = "generation depth",
+    sparse = FALSE
   )
 
-  r_mz <- ped2add(ped, mz_twins = TRUE, sparse = FALSE)
-  expect_equal(r_mz["3", "4"], 1.0)
-  expect_equal(r_mz["4", "3"], 1.0)
+  expect_equal(gen_default, gen_depth)
 })
 
-test_that("DZ twins with zygosity column are NOT modified", {
-  ped <- data.frame(
-    ID = c(1, 2, 3, 4),
-    momID = c(NA, NA, 2, 2),
-    dadID = c(NA, NA, 1, 1),
-    sex = c("M", "F", "M", "F"),
-    twinID = c(NA, NA, 4, 3),
-    zygosity = c(NA, NA, "DZ", "DZ")
+
+test_that("generation defaults to original ancestor-depth behavior", {
+  data(hazard)
+
+  gen_default <- ped2gen(hazard, sparse = FALSE)
+  gen_depth <- ped2com(
+    hazard,
+    component = "generation depth",
+    sparse = FALSE
   )
 
-  r_mz <- ped2add(ped, mz_twins = TRUE, sparse = FALSE)
-  # DZ twins remain at sibling relatedness = 0.5
-  expect_equal(r_mz["3", "4"], 0.5)
-  expect_equal(r_mz["4", "3"], 0.5)
-})
+  founders <- is.na(hazard$momID) & is.na(hazard$dadID)
 
-test_that("MZ twins: downstream child relatedness is correct", {
-  # 3-generation pedigree: parents -> MZ twins -> twin2 has a child
-  ped <- data.frame(
-    ID = c(1, 2, 3, 4, 5, 6),
-    momID = c(NA, NA, 2, 2, NA, 4),
-    dadID = c(NA, NA, 1, 1, NA, 5),
-    sex = c("M", "F", "M", "M", "F", "M"),
-    twinID = c(NA, NA, 4, 3, NA, NA),
-    zygosity = c(NA, NA, "MZ", "MZ", NA, NA)
-  )
-
-  r_mz <- ped2add(ped, mz_twins = TRUE, sparse = FALSE)
-
-  # MZ twins at 1.0
-  expect_equal(r_mz["3", "4"], 1.0)
-
-  # Child of twin2 (ID=4) should be 0.5 to twin2 (parent)
-  expect_equal(r_mz["6", "4"], 0.5)
-
-  # Child of twin2 should ALSO be 0.5 to twin1 (genetically identical to parent)
-  expect_equal(r_mz["6", "3"], 0.5)
-
-  # Diagonal for both twins should be clean (no inflation)
-  expect_equal(r_mz["3", "3"], 1.0)
-  expect_equal(r_mz["4", "4"], 1.0)
-})
-
-test_that(".assignParentValue works", {
-  expect_equal(.assignParentValue("generation"), .5)
-  expect_equal(.assignParentValue("additive"), .5)
-  expect_equal(.assignParentValue("common nuclear"), 1)
-  expect_equal(.assignParentValue("mitochondrial"), 1)
-  expect_equal(.assignParentValue("mtdna"), 1)
-  expect_equal(.assignParentValue("mitochondria"), 1)
-
-  expect_error(
-    .assignParentValue("unknown component"),
-    "Don't know how to set parental value"
+  expect_equal(gen_default, gen_depth)
+  expect_true(all(gen_default[founders] == 1))
+  expect_equal(
+    unname(gen_default[!founders]),
+    as.integer(hazard$gen[!founders])
   )
 })
 
+
+# ── Generation depth ──────────────────────────────────────────────────────────
 
 test_that("ped2gen produces correct correct generations for hazzard and
 deviantions all make sense", {
@@ -299,46 +363,22 @@ deviantions all make sense", {
 })
 
 
-test_that(".assignParentValue recognizes explicit generation components", {
-  expect_equal(.assignParentValue("generation row"), .5)
-  expect_equal(.assignParentValue("generation depth"), .5)
-})
-
-
-test_that("generation alias matches original generation depth", {
-  data(hazard)
-
-  gen_default <- ped2com(
-    hazard,
-    component = "generation",
-    sparse = FALSE
-  )
-  gen_depth <- ped2com(
-    hazard,
-    component = "generation depth",
-    sparse = FALSE
-  )
-
-  expect_equal(gen_default, gen_depth)
-})
-
+# ── Generation row ────────────────────────────────────────────────────────────
 
 test_that("generation row returns pedigree row generations for hazard", {
   data(hazard)
-
-  gen_row <- ped2com(
+  gen <- ped2com(
     hazard,
     component = "generation row",
     sparse = FALSE
   )
-
-  expect_true(is.numeric(gen_row))
+  expect_true(is.numeric(gen))
   expect_equal(
-    unname(gen_row),
+    unname(gen),
     as.integer(hazard$gen)
   )
   expect_equal(
-    names(gen_row),
+    names(gen),
     as.character(hazard$ID)
   )
 })
@@ -398,9 +438,9 @@ test_that("resume loads ram_checkpoint and skips RAM loop when mid-loop files ab
 
   # First run: save all checkpoints
   r_full <- ped2com(hazard,
-    component = "additive", sparse = FALSE,
-    saveable = TRUE, resume = FALSE,
-    save_rate_gen = 1, save_path = save_path
+                    component = "additive", sparse = FALSE,
+                    saveable = TRUE, resume = FALSE,
+                    save_rate_gen = 1, save_path = save_path
   )
 
   # Remove mid-loop files so only ram_checkpoint (and earlier) remain
@@ -416,9 +456,9 @@ test_that("resume loads ram_checkpoint and skips RAM loop when mid-loop files ab
 
   # Second run: should load ram_checkpoint, skip loop, and produce same result
   r_resumed <- ped2com(hazard,
-    component = "additive", sparse = FALSE,
-    saveable = FALSE, resume = TRUE,
-    save_path = save_path
+                       component = "additive", sparse = FALSE,
+                       saveable = FALSE, resume = TRUE,
+                       save_path = save_path
   )
 
   expect_equal(r_full, r_resumed)
@@ -431,36 +471,37 @@ test_that("ram_checkpoint resume produces identical result to fresh run", {
   on.exit(unlink(save_path, recursive = TRUE))
 
   r_fresh <- ped2com(hazard,
-    component = "additive", sparse = FALSE,
-    saveable = TRUE, resume = FALSE,
-    save_rate_gen = 1, save_path = save_path
+                     component = "additive", sparse = FALSE,
+                     saveable = TRUE, resume = FALSE,
+                     save_rate_gen = 1, save_path = save_path
   )
 
   file.remove(file.path(save_path, "r_checkpoint.rds"))
   file.remove(file.path(save_path, "tcrossprod_checkpoint.rds"))
 
   r_resumed <- ped2com(hazard,
-    component = "additive", sparse = FALSE,
-    saveable = FALSE, resume = TRUE,
-    save_path = save_path
+                       component = "additive", sparse = FALSE,
+                       saveable = FALSE, resume = TRUE,
+                       save_path = save_path
   )
 
   expect_equal(r_fresh, r_resumed, tolerance = 1e-10)
 })
 
-# ── keep_ids ──────────────────────────────────────────────────────────────────
+
+# ── keep_ids: basic behavior ──────────────────────────────────────────────────
 
 test_that("keep_ids subset produces correct relatedness values", {
   data(hazard)
   keep <- as.character(hazard$ID[5:10])
 
   r_full <- ped2com(hazard,
-    component = "additive", sparse = FALSE,
-    keep_ids = NULL
+                    component = "additive", sparse = FALSE,
+                    keep_ids = NULL
   )
   r_sub <- ped2com(hazard,
-    component = "additive", sparse = FALSE,
-    keep_ids = keep
+                   component = "additive", sparse = FALSE,
+                   keep_ids = keep
   )
 
   expect_equal(dim(r_sub), c(length(keep), length(keep)))
@@ -471,12 +512,12 @@ test_that("keep_ids subset produces correct relatedness values", {
 
 
   r_full <- ped2com(hazard,
-    component = "additive", sparse = TRUE,
-    keep_ids = NULL
+                    component = "additive", sparse = TRUE,
+                    keep_ids = NULL
   )
   r_sub <- ped2com(hazard,
-    component = "additive", sparse = TRUE,
-    keep_ids = keep
+                   component = "additive", sparse = TRUE,
+                   keep_ids = keep
   )
 
   expect_equal(dim(r_sub), c(length(keep), length(keep)))
@@ -486,24 +527,51 @@ test_that("keep_ids subset produces correct relatedness values", {
   expect_equal(r_sub, r_full[keep, keep], tolerance = 1e-10)
 })
 
-test_that("keep_ids subset produces correct relatedness values across all families", {
+
+test_that("keep_ids with unknown IDs warns and drops missing entries", {
+  data(hazard)
+  keep <- c(as.character(hazard$ID[1:3]), "BOGUS_ID")
+
+  expect_warning(
+    r_sub <- ped2com(hazard,
+                     component = "additive", sparse = FALSE,
+                     keep_ids = keep
+    ),
+    "keep_ids not found"
+  )
+  expect_equal(nrow(r_sub), 3L)
+})
+
+test_that("keep_ids = NULL returns full pedigree matrix", {
+  data(hazard)
+  r_full <- ped2com(hazard,
+                    component = "additive", sparse = FALSE,
+                    keep_ids = NULL
+  )
+  expect_equal(nrow(r_full), nrow(hazard))
+})
+
+
+# ── keep_ids: larger pedigree regression tests ────────────────────────────────
+
+test_that("keep_ids subset produces correct relatedness values across inbreeding families", {
   data(inbreeding)
 
   r_full_nosparse <- ped2com(inbreeding,
-    component = "additive", sparse = FALSE,
-    keep_ids = NULL
+                             component = "additive", sparse = FALSE,
+                             keep_ids = NULL
   )
 
   r_full_sparse <- ped2com(inbreeding,
-    component = "additive", sparse = TRUE,
-    keep_ids = NULL
+                           component = "additive", sparse = TRUE,
+                           keep_ids = NULL
   )
   for (i in unique(inbreeding$famID)) {
     keep <- as.character(sample(inbreeding$ID[inbreeding$famID == i], 6))
 
     r_sub <- ped2com(inbreeding,
-      component = "additive", sparse = FALSE,
-      keep_ids = keep
+                     component = "additive", sparse = FALSE,
+                     keep_ids = keep
     )
 
     expect_equal(dim(r_sub), c(length(keep), length(keep)))
@@ -514,8 +582,8 @@ test_that("keep_ids subset produces correct relatedness values across all famili
 
     r_full <- r_full_sparse
     r_sub <- ped2com(inbreeding,
-      component = "additive", sparse = TRUE,
-      keep_ids = keep
+                     component = "additive", sparse = TRUE,
+                     keep_ids = keep
     )
 
     expect_equal(dim(r_sub), c(length(keep), length(keep)))
@@ -527,15 +595,15 @@ test_that("keep_ids subset produces correct relatedness values across all famili
 })
 
 
-test_that("keep_ids subset produces correct relatedness values across all families", {
+test_that("keep_ids subset produces correct relatedness values across ASOIAF families", {
   library(ggpedigree)
   data(ASOIAF)
   df <- ASOIAF |> dplyr::rename(ID = id)
 
   r_full_sparse <- ped2com(df,
-    component = "additive", sparse = TRUE,
-    keep_ids = NULL,
-    mz_twins = FALSE
+                           component = "additive", sparse = TRUE,
+                           keep_ids = NULL,
+                           mz_twins = FALSE
   )
   for (i in unique(df$famID)) {
     n_rows <- sum(df$famID == i)
@@ -547,9 +615,9 @@ test_that("keep_ids subset produces correct relatedness values across all famili
 
     r_full <- r_full_sparse
     r_sub <- ped2com(df,
-      component = "additive", sparse = TRUE,
-      keep_ids = keep,
-      mz_twins = FALSE
+                     component = "additive", sparse = TRUE,
+                     keep_ids = keep,
+                     mz_twins = FALSE
     )
 
     expect_equal(dim(r_sub), c(length(keep), length(keep)))
@@ -557,7 +625,7 @@ test_that("keep_ids subset produces correct relatedness values across all famili
 
     # values in the subset must match the corresponding entries of the full matrix
     expect_equal(as.matrix(r_sub), as.matrix(r_full[keep, keep]),
-      tolerance = 1e-10, info = paste("Family", i)
+                 tolerance = 1e-10, info = paste("Family", i)
     )
 
     # entirely random subset of IDs across the whole dataset (not just within family)
@@ -566,9 +634,9 @@ test_that("keep_ids subset produces correct relatedness values across all famili
 
     r_full <- r_full_sparse
     r_sub <- ped2com(df,
-      component = "additive", sparse = TRUE,
-      keep_ids = keep,
-      mz_twins = FALSE
+                     component = "additive", sparse = TRUE,
+                     keep_ids = keep,
+                     mz_twins = FALSE
     )
 
     expect_equal(dim(r_sub), c(length(keep), length(keep)))
@@ -577,28 +645,4 @@ test_that("keep_ids subset produces correct relatedness values across all famili
     # values in the subset must match the corresponding entries of the full matrix
     expect_equal(r_sub, r_full[keep, keep], tolerance = 1e-10, info = paste(keep))
   }
-})
-
-
-test_that("keep_ids with unknown IDs warns and drops missing entries", {
-  data(hazard)
-  keep <- c(as.character(hazard$ID[1:3]), "BOGUS_ID")
-
-  expect_warning(
-    r_sub <- ped2com(hazard,
-      component = "additive", sparse = FALSE,
-      keep_ids = keep
-    ),
-    "keep_ids not found"
-  )
-  expect_equal(nrow(r_sub), 3L)
-})
-
-test_that("keep_ids = NULL returns full pedigree matrix", {
-  data(hazard)
-  r_full <- ped2com(hazard,
-    component = "additive", sparse = FALSE,
-    keep_ids = NULL
-  )
-  expect_equal(nrow(r_full), nrow(hazard))
 })
