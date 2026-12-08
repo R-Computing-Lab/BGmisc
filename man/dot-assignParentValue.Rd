@@ -7,7 +7,7 @@
 .assignParentValue(component)
 }
 \arguments{
-\item{component}{character.  Which component of the pedigree to return.  See Details.}
+\item{component}{character. Which component of the pedigree to return. For generation calculations, \\code{"generation"} is the default alias (currently \\code{"generation depth"}); use \\code{"generation row"} or \\code{"generation depth"} to select an implementation explicitly. See Details.}
 }
 \description{
 Assign parent values based on component type
