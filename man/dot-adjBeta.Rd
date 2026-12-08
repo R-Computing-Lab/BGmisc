@@ -29,7 +29,7 @@ specified component of relatedness.}
 \arguments{
 \item{ped}{a pedigree dataset.  Needs ID, momID, and dadID columns}
 
-\item{component}{character. Which component of the pedigree to return. For generation calculations, \\code{"generation"} is the default alias (currently \\code{"generation depth"}); use \\code{"generation row"} or \\code{"generation depth"} to select an implementation explicitly. See Details.}
+\item{component}{character. Which component of the pedigree to return. For generation calculations, \code{"generation"} is the default alias (currently \code{"generation depth"}); use \code{"generation row"} or \code{"generation depth"} to select an implementation explicitly. See Details.}
 
 \item{adjBeta_method}{numeric The method to use for computing the building the adjacency_method matrix when using the "beta" build}
 
