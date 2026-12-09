@@ -283,8 +283,7 @@ ped2com <- function(ped, component,
   #   parent -> child : +1
   #   child  -> parent: -1
   #
-  # This avoids constructing isPar and avoids the RAM A, A^2, A^3, ... path
-  # tracing used by the other components.
+  # This avoids constructing isPar
   if (config$component == "generation row") {
     child <- as.integer(list_of_adjacencies$iss)
     parent <- as.integer(list_of_adjacencies$jss)
@@ -295,9 +294,7 @@ ped2com <- function(ped, component,
     if (length(child) > 0L) {
       n_edges <- length(child)
 
-      # Make each pedigree edge traversable in both directions.  These are
-      # integer row indices already produced by the adjacency builder, so no
-      # graph object or ID remapping is needed.
+      # Make each pedigree edge traversable in both directions.
       from <- c(parent, child)
       to <- c(child, parent)
       step <- c(
@@ -347,11 +344,35 @@ ped2com <- function(ped, component,
 
           if (any(known) &&
             any(gen[neighbor[known]] != proposed[known])) {
-            stop(
+            warning(
               "Pedigree cannot be assigned to discrete generation rows: ",
               "conflicting parent-child paths imply different generations ",
               "for the same individual."
             )
+            # soluution: assign the minimum generation to each individual
+          #  gen[neighbor[known]] <- pmin(gen[neighbor[known]], proposed[known])
+
+            # Case 1: a child of the current person is placed too high.
+            # Push that child down, and re-queue them so their children follow.
+            is_kid <- known & step[edge_idx] == 1L
+            moved <- is_kid & proposed > gen[neighbor]
+            if (any(moved)) {
+              gen[neighbor[moved]] <- proposed[moved]
+              queue[(tail + 1L):(tail + sum(moved))] <- neighbor[moved]
+              tail <- tail + sum(moved)
+            }
+
+            # Case 2: a parent of the current person is not above them.
+            # Push the current person down instead, and re-queue them.
+            is_par <- known & step[edge_idx] == -1L
+            too_low <- is_par & gen[neighbor] >= gen[current]
+            if (any(too_low)) {
+              gen[current] <- max(gen[neighbor[too_low]]) + 1L
+              tail <- tail + 1L
+              queue[tail] <- current
+            }
+
+
           }
 
           new <- !known

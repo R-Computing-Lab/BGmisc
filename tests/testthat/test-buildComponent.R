@@ -417,7 +417,7 @@ test_that("generation row rejects pedigrees that cannot be placed in discrete ro
     dadID = c(NA, NA, NA, 3, 2)
   )
 
-  expect_error(
+  expect_warning(
     ped2com(
       ped,
       component = "generation row",
@@ -425,6 +425,73 @@ test_that("generation row rejects pedigrees that cannot be placed in discrete ro
     ),
     "cannot be assigned to discrete generation rows"
   )
+})
+
+
+# ── Generation row: conflicting parent-child paths ───────────────────────────
+#
+# Some pedigrees have no consistent row layout, e.g. unions across
+# generations. For these, generation row should warn and still return rows
+# where every child sits below each of their parents.
+
+# Run generation row, returning the result in ID order with warnings muffled
+gen_row_quiet <- function(ped) {
+  g <- suppressWarnings(
+    ped2com(ped, component = "generation row", sparse = FALSE)
+  )
+  g[as.character(sort(ped$ID))]
+}
+
+# Row gap (child row - parent row) for every parent-child pair
+parent_child_gaps <- function(ped, gen) {
+  kids <- c(ped$ID, ped$ID)
+  pars <- c(ped$momID, ped$dadID)
+  keep <- !is.na(pars)
+  unname(gen[as.character(kids[keep])] - gen[as.character(pars[keep])])
+}
+
+# A + B -> C, D (brothers). C + E -> F. Uncle D + niece F -> G.
+# G is generation 3 through D but generation 4 through F.
+uncle_niece_ped <- data.frame(
+  ID    = 1:7, # A   B   C  D  E   F   G
+  momID =      c(NA, NA, 2, 2, NA, 5,  6),
+  dadID =      c(NA, NA, 1, 1, NA, 3, 4)
+)
+
+test_that("generation row warns when rows conflict", {
+ suppressWarnings(expect_warning(
+    ped2com(uncle_niece_ped, component = "generation row", sparse = FALSE),
+    "cannot be assigned to discrete generation rows"
+  ))
+})
+
+test_that("generation row keeps every child below their parents when rows conflict", {
+  gen <- gen_row_quiet(uncle_niece_ped)
+  expect_true(all(parent_child_gaps(uncle_niece_ped, gen) >= 1))
+
+  ped <- data.frame(
+    ID = 1:5,
+    momID = c(NA, NA, 1, 2, 1),
+    dadID = c(NA, NA, NA, 3, 2)
+  )
+  gen <- gen_row_quiet(ped)
+  expect_true(all(parent_child_gaps(ped, gen) >= 1))
+})
+
+test_that("generation row places the inbred line by its longest path", {
+  gen <- gen_row_quiet(uncle_niece_ped)
+  # Founders A, B in row 1; brothers C, D together in row 2
+  expect_equal(unname(gen[c("1", "2")]), c(1L, 1L))
+  expect_equal(unname(gen[c("3", "4")]), c(2L, 2L))
+  # Niece F below her father C; G below F (the longer path)
+  expect_equal(unname(gen["6"]), 3L)
+  expect_equal(unname(gen["7"]), 4L)
+})
+
+test_that("generation row result does not depend on row order when rows conflict", {
+  forward <- gen_row_quiet(uncle_niece_ped)
+  reversed <- gen_row_quiet(uncle_niece_ped[nrow(uncle_niece_ped):1, ])
+  expect_equal(reversed, forward)
 })
 
 
