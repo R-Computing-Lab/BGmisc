@@ -417,14 +417,14 @@ test_that("generation row rejects pedigrees that cannot be placed in discrete ro
     dadID = c(NA, NA, NA, 3, 2)
   )
 
-  expect_warning(
+  suppressWarnings(expect_warning(
     ped2com(
       ped,
       component = "generation row",
       sparse = FALSE
     ),
     "cannot be assigned to discrete generation rows"
-  )
+  ))
 })
 
 

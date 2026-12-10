@@ -393,10 +393,22 @@ ped2com <- function(ped, component,
             queue[(tail + 1L):(tail + n_new)] <- new_neighbor
             tail <- tail + n_new
           }
+        } # <- the search for this family ends here
+
+        component <- queue[seq_len(tail)] # everyone in this family
+
+
+        # People with no parents (founders, married-in spouses) are only
+        # constrained by their children: place them just above their highest child.
+        no_par <- component[!(component %in% child)]
+        e <- parent %in% no_par
+        if (any(e)) {
+          top_kid <- tapply(gen[child[e]], parent[e], min)
+          gen[as.integer(names(top_kid))] <- as.integer(top_kid) - 1L
         }
 
-        component <- queue[seq_len(tail)]
         gen[component] <- gen[component] - min(gen[component]) + 1L
+        # shift so top row is 1
       }
     } else {
       gen[] <- 1L
