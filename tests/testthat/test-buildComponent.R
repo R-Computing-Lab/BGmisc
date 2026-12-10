@@ -442,6 +442,13 @@ gen_row_quiet <- function(ped) {
   g[as.character(sort(ped$ID))]
 }
 
+gen_dis_quiet <- function(ped) {
+  g <- suppressWarnings(
+    ped2com(ped, component = "generation distance", sparse = FALSE)
+  )
+  g[as.character(sort(ped$ID))]
+}
+
 # Row gap (child row - parent row) for every parent-child pair
 parent_child_gaps <- function(ped, gen) {
   kids <- c(ped$ID, ped$ID)

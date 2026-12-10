@@ -159,7 +159,7 @@ ped2com <- function(ped, component,
   }
   # "schur" is a pure argument-compatibility constraint, checked here for the
   # same reason adjacency_method/transpose_method are validated up front --
-  # this is NOT the correction itself running early. Components that return
+  # Components that return
   # before the tcrossprod step (generation/distance/common nuclear) would
   # otherwise never reach the check below and silently skip the correction.
   if (isTRUE(config$repair_rowless_parents) && config$rowless_parents_method == "schur" &&
@@ -234,7 +234,6 @@ ped2com <- function(ped, component,
     mz_id_pairs <- df_mz$pair_ids
   }
 
-
   # Load final result if computation was completed
   if (config$resume == TRUE && file.exists(checkpoint_files$final_matrix)) {
     if (config$verbose == TRUE) cat("Loading final computed matrix...\n")
@@ -244,7 +243,11 @@ ped2com <- function(ped, component,
   if (config$mz_method %in% c("merging") && config$mz_twins == TRUE && !is.null(mz_row_pairs) && length(mz_row_pairs) > 0 &&
     config$component %in% c("additive")) {
     # replace all MZ twin IDs with the first twin's ID in each pair so they are merged for the path tracing and all subsequent steps.  We will copy the values back to the second twin at the end.
-    ped <- fuseTwins(ped = ped, mz_row_pairs = mz_row_pairs, mz_id_pairs = mz_id_pairs, config = config, beta = beta)
+    ped <- fuseTwins(ped = ped,
+                     mz_row_pairs = mz_row_pairs,
+                     mz_id_pairs = mz_id_pairs,
+                     config = config,
+                     beta = beta)
     if (config$verbose == TRUE) {
       message("Merged ", length(mz_row_pairs), " MZ twin pair(s) in pedigree dataset for path tracing")
     }
