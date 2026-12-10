@@ -53,7 +53,9 @@
     for (c in seq_len(n)) {
       d_c <- ancDist[, c]
       has_anc <- which(!is.na(d_c))
-      if (length(has_anc) < 2L){ next }
+      if (length(has_anc) < 2L) {
+        next
+      }
       sub <- as.numeric(d_c[has_anc])
 
 
@@ -70,7 +72,6 @@
     }
 
     D[D == Inf] <- NA_real_
-
   } else if (method == "mrca_max") {
     D <- .make_matrix(-Inf)
     diag(D) <- 0
@@ -95,7 +96,7 @@
       )
       any_com[has_anc, has_anc] <- TRUE
     }
-    if(flatten_diag){
+    if (flatten_diag) {
       diag(D) <- 0
     }
 

@@ -194,8 +194,8 @@ test_that("MZ twins coded at relatedness 1 via twinID column (complex pedigree)"
     makeTwins(gen_twin = gen_twin)
 
   twinIDS <- findMZtwins(df_midgen_base,
-                         returnRows = FALSE,
-                         returnIDs = TRUE, returnAsList = FALSE
+    returnRows = FALSE,
+    returnIDs = TRUE, returnAsList = FALSE
   )
 
   moms_of_twins <- df_midgen_base$momID[df_midgen_base$ID %in% c(twinIDS$twin1_id, twinIDS$twin2_id)] %>% unique()
@@ -453,13 +453,13 @@ parent_child_gaps <- function(ped, gen) {
 # A + B -> C, D (brothers). C + E -> F. Uncle D + niece F -> G.
 # G is generation 3 through D but generation 4 through F.
 uncle_niece_ped <- data.frame(
-  ID    = 1:7, # A   B   C  D  E   F   G
-  momID =      c(NA, NA, 2, 2, NA, 5,  6),
-  dadID =      c(NA, NA, 1, 1, NA, 3, 4)
+  ID = 1:7, # A   B   C  D  E   F   G
+  momID = c(NA, NA, 2, 2, NA, 5, 6),
+  dadID = c(NA, NA, 1, 1, NA, 3, 4)
 )
 
 test_that("generation row warns when rows conflict", {
- suppressWarnings(expect_warning(
+  suppressWarnings(expect_warning(
     ped2com(uncle_niece_ped, component = "generation row", sparse = FALSE),
     "cannot be assigned to discrete generation rows"
   ))
@@ -505,9 +505,9 @@ test_that("resume loads ram_checkpoint and skips RAM loop when mid-loop files ab
 
   # First run: save all checkpoints
   r_full <- ped2com(hazard,
-                    component = "additive", sparse = FALSE,
-                    saveable = TRUE, resume = FALSE,
-                    save_rate_gen = 1, save_path = save_path
+    component = "additive", sparse = FALSE,
+    saveable = TRUE, resume = FALSE,
+    save_rate_gen = 1, save_path = save_path
   )
 
   # Remove mid-loop files so only ram_checkpoint (and earlier) remain
@@ -523,9 +523,9 @@ test_that("resume loads ram_checkpoint and skips RAM loop when mid-loop files ab
 
   # Second run: should load ram_checkpoint, skip loop, and produce same result
   r_resumed <- ped2com(hazard,
-                       component = "additive", sparse = FALSE,
-                       saveable = FALSE, resume = TRUE,
-                       save_path = save_path
+    component = "additive", sparse = FALSE,
+    saveable = FALSE, resume = TRUE,
+    save_path = save_path
   )
 
   expect_equal(r_full, r_resumed)
@@ -538,18 +538,18 @@ test_that("ram_checkpoint resume produces identical result to fresh run", {
   on.exit(unlink(save_path, recursive = TRUE))
 
   r_fresh <- ped2com(hazard,
-                     component = "additive", sparse = FALSE,
-                     saveable = TRUE, resume = FALSE,
-                     save_rate_gen = 1, save_path = save_path
+    component = "additive", sparse = FALSE,
+    saveable = TRUE, resume = FALSE,
+    save_rate_gen = 1, save_path = save_path
   )
 
   file.remove(file.path(save_path, "r_checkpoint.rds"))
   file.remove(file.path(save_path, "tcrossprod_checkpoint.rds"))
 
   r_resumed <- ped2com(hazard,
-                       component = "additive", sparse = FALSE,
-                       saveable = FALSE, resume = TRUE,
-                       save_path = save_path
+    component = "additive", sparse = FALSE,
+    saveable = FALSE, resume = TRUE,
+    save_path = save_path
   )
 
   expect_equal(r_fresh, r_resumed, tolerance = 1e-10)
@@ -563,12 +563,12 @@ test_that("keep_ids subset produces correct relatedness values", {
   keep <- as.character(hazard$ID[5:10])
 
   r_full <- ped2com(hazard,
-                    component = "additive", sparse = FALSE,
-                    keep_ids = NULL
+    component = "additive", sparse = FALSE,
+    keep_ids = NULL
   )
   r_sub <- ped2com(hazard,
-                   component = "additive", sparse = FALSE,
-                   keep_ids = keep
+    component = "additive", sparse = FALSE,
+    keep_ids = keep
   )
 
   expect_equal(dim(r_sub), c(length(keep), length(keep)))
@@ -579,12 +579,12 @@ test_that("keep_ids subset produces correct relatedness values", {
 
 
   r_full <- ped2com(hazard,
-                    component = "additive", sparse = TRUE,
-                    keep_ids = NULL
+    component = "additive", sparse = TRUE,
+    keep_ids = NULL
   )
   r_sub <- ped2com(hazard,
-                   component = "additive", sparse = TRUE,
-                   keep_ids = keep
+    component = "additive", sparse = TRUE,
+    keep_ids = keep
   )
 
   expect_equal(dim(r_sub), c(length(keep), length(keep)))
@@ -601,8 +601,8 @@ test_that("keep_ids with unknown IDs warns and drops missing entries", {
 
   expect_warning(
     r_sub <- ped2com(hazard,
-                     component = "additive", sparse = FALSE,
-                     keep_ids = keep
+      component = "additive", sparse = FALSE,
+      keep_ids = keep
     ),
     "keep_ids not found"
   )
@@ -612,8 +612,8 @@ test_that("keep_ids with unknown IDs warns and drops missing entries", {
 test_that("keep_ids = NULL returns full pedigree matrix", {
   data(hazard)
   r_full <- ped2com(hazard,
-                    component = "additive", sparse = FALSE,
-                    keep_ids = NULL
+    component = "additive", sparse = FALSE,
+    keep_ids = NULL
   )
   expect_equal(nrow(r_full), nrow(hazard))
 })
@@ -625,20 +625,20 @@ test_that("keep_ids subset produces correct relatedness values across inbreeding
   data(inbreeding)
 
   r_full_nosparse <- ped2com(inbreeding,
-                             component = "additive", sparse = FALSE,
-                             keep_ids = NULL
+    component = "additive", sparse = FALSE,
+    keep_ids = NULL
   )
 
   r_full_sparse <- ped2com(inbreeding,
-                           component = "additive", sparse = TRUE,
-                           keep_ids = NULL
+    component = "additive", sparse = TRUE,
+    keep_ids = NULL
   )
   for (i in unique(inbreeding$famID)) {
     keep <- as.character(sample(inbreeding$ID[inbreeding$famID == i], 6))
 
     r_sub <- ped2com(inbreeding,
-                     component = "additive", sparse = FALSE,
-                     keep_ids = keep
+      component = "additive", sparse = FALSE,
+      keep_ids = keep
     )
 
     expect_equal(dim(r_sub), c(length(keep), length(keep)))
@@ -649,8 +649,8 @@ test_that("keep_ids subset produces correct relatedness values across inbreeding
 
     r_full <- r_full_sparse
     r_sub <- ped2com(inbreeding,
-                     component = "additive", sparse = TRUE,
-                     keep_ids = keep
+      component = "additive", sparse = TRUE,
+      keep_ids = keep
     )
 
     expect_equal(dim(r_sub), c(length(keep), length(keep)))
@@ -668,9 +668,9 @@ test_that("keep_ids subset produces correct relatedness values across ASOIAF fam
   df <- ASOIAF |> dplyr::rename(ID = id)
 
   r_full_sparse <- ped2com(df,
-                           component = "additive", sparse = TRUE,
-                           keep_ids = NULL,
-                           mz_twins = FALSE
+    component = "additive", sparse = TRUE,
+    keep_ids = NULL,
+    mz_twins = FALSE
   )
   for (i in unique(df$famID)) {
     n_rows <- sum(df$famID == i)
@@ -682,9 +682,9 @@ test_that("keep_ids subset produces correct relatedness values across ASOIAF fam
 
     r_full <- r_full_sparse
     r_sub <- ped2com(df,
-                     component = "additive", sparse = TRUE,
-                     keep_ids = keep,
-                     mz_twins = FALSE
+      component = "additive", sparse = TRUE,
+      keep_ids = keep,
+      mz_twins = FALSE
     )
 
     expect_equal(dim(r_sub), c(length(keep), length(keep)))
@@ -692,7 +692,7 @@ test_that("keep_ids subset produces correct relatedness values across ASOIAF fam
 
     # values in the subset must match the corresponding entries of the full matrix
     expect_equal(as.matrix(r_sub), as.matrix(r_full[keep, keep]),
-                 tolerance = 1e-10, info = paste("Family", i)
+      tolerance = 1e-10, info = paste("Family", i)
     )
 
     # entirely random subset of IDs across the whole dataset (not just within family)
@@ -701,9 +701,9 @@ test_that("keep_ids subset produces correct relatedness values across ASOIAF fam
 
     r_full <- r_full_sparse
     r_sub <- ped2com(df,
-                     component = "additive", sparse = TRUE,
-                     keep_ids = keep,
-                     mz_twins = FALSE
+      component = "additive", sparse = TRUE,
+      keep_ids = keep,
+      mz_twins = FALSE
     )
 
     expect_equal(dim(r_sub), c(length(keep), length(keep)))

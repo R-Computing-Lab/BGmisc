@@ -24,12 +24,13 @@ times <- 10 # repetitions per cell
 # Factors to cross. Each name must be a ped2com() argument; each value is a
 # level to test. Add or remove lines here. Nothing else needs to change.
 factors <- list(
-  component = c("generation row"
-                ,"generation depth"
-           #     , "additive"
-                #,"distance"
-                ),
-  sparse    = c(TRUE, FALSE)
+  component = c(
+    "generation row",
+    "generation depth"
+    #     , "additive"
+    # ,"distance"
+  ),
+  sparse = c(TRUE, FALSE)
   # adjacency_method = c("direct", "indexed"),
   # transpose_method = c("tcrossprod", "crossprod"),
   # max_gen          = c(Inf, 5)
@@ -46,19 +47,19 @@ fixed_args <- list(
 # Pedigree sizes to test. Ngen drives depth's iteration count; kpc/n_fam drive N.
 sizes <- data.frame(
   label = c("small", "medium", "large", "deep")
-#  ,n_fam = rep(1, 4),
-  , n_fam = c(2, 5, 10, 2)
-  , kpc   = c(3, 4, 4, 2)
-  , Ngen  = c(4, 5, 6, 10)
-  ,marR = rep(1, 4)
-#  ,marR  = c(.7, .7, .7, .8)
+  #  ,n_fam = rep(1, 4),
+  , n_fam = c(2, 5, 10, 2),
+  kpc = c(3, 4, 4, 2),
+  Ngen = c(4, 5, 6, 10),
+  marR = rep(1, 4)
+  #  ,marR  = c(.7, .7, .7, .8)
 )
 
 # How to turn each component's output into one generation number per person,
 # for comparison with the simulated `gen` column. Components not listed here
 # are timed but not scored.
 gen_extractors <- list(
-  "generation row"   = function(out) out,
+  "generation row" = function(out) out,
   "generation depth" = function(out) out,
   # distance returns an N x N ancestor-distance matrix (NA = not an ancestor);
   # generation = steps to the furthest ancestor + 1
@@ -133,9 +134,9 @@ for (s in seq_len(nrow(sizes))) {
     if (is.null(extract_com)) next
     gen_df <- data.frame(est = NA, truth = NA, ID = ped$ID, gen_row = ped$gen_row, gen_depth = ped$gen_depth)
     gen_df$est <- extract_com(eval(exprs[[i]]))[as.character(ped$ID)]
-    if(gen_component == "generation row") {
+    if (gen_component == "generation row") {
       gen_df$truth <- gen_df$gen_row
-    } else if(gen_component == "generation depth") {
+    } else if (gen_component == "generation depth") {
       gen_df$truth <- gen_df$gen_depth
     } else {
       gen_df$truth <- NA
@@ -143,9 +144,9 @@ for (s in seq_len(nrow(sizes))) {
     accuracy[[length(accuracy) + 1]] <- cbind(
       size = sz$label, N = nrow(ped), grid[i, names(factors), drop = FALSE],
       score_generation(as.numeric(gen_df$est),
-      truth = as.numeric(gen_df$truth)
-                       ))
-
+        truth = as.numeric(gen_df$truth)
+      )
+    )
   }
 }
 
@@ -169,20 +170,22 @@ print(accuracy_tbl, row.names = FALSE)
 # any remaining factors = facets
 
 fill_by <- names(factors)[1]
-if(length(factors) > 1){
-color_by <- names(factors)[2]
+if (length(factors) > 1) {
+  color_by <- names(factors)[2]
 } else {
   color_by <- NULL
 }
-if(length(factors) > 2){
+if (length(factors) > 2) {
   facet_by <- names(factors)[-1]
 } else {
   facet_by <- NULL
 }
 
 
-p <- ggplot(timing, aes(x = size, y = ms, fill = factor(.data[[fill_by]]),
-            color = factor(.data[[color_by]]))) +
+p <- ggplot(timing, aes(
+  x = size, y = ms, fill = factor(.data[[fill_by]]),
+  color = factor(.data[[color_by]])
+)) +
   geom_boxplot(alpha = .6, outlier.size = .5) +
   scale_y_log10() +
   labs(
@@ -196,7 +199,7 @@ p <- ggplot(timing, aes(x = size, y = ms, fill = factor(.data[[fill_by]]),
 if (length(facet_by) > 0) {
   p <- p + facet_wrap(facet_by, labeller = label_both)
 }
-print(p+ theme(legend.position = "bottom"))
+print(p + theme(legend.position = "bottom"))
 
 summary_tbl
 accuracy_tbl

@@ -350,7 +350,7 @@ ped2com <- function(ped, component,
               "for the same individual."
             )
             # soluution: assign the minimum generation to each individual
-          #  gen[neighbor[known]] <- pmin(gen[neighbor[known]], proposed[known])
+            #  gen[neighbor[known]] <- pmin(gen[neighbor[known]], proposed[known])
 
             # Case 1: a child of the current person is placed too high.
             # Push that child down, and re-queue them so their children follow.
@@ -371,8 +371,6 @@ ped2com <- function(ped, component,
               tail <- tail + 1L
               queue[tail] <- current
             }
-
-
           }
 
           new <- !known
