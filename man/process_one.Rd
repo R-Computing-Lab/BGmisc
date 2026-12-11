@@ -17,6 +17,7 @@ process_one(
   verbose,
   gc,
   include_all_links = TRUE,
+  ped_lookup = NULL,
   ...
 )
 }
@@ -36,6 +37,9 @@ process_one(
 \item{gc}{Logical. If TRUE, performs garbage collection via \code{\link{gc}} to free memory.}
 
 \item{include_all_links}{Logical. If TRUE, all links are included in the output.}
+
+\item{ped_lookup}{Named list of pedigree variables aligned to \code{ids}, from
+\code{.build_ped_lookup()}. NULL to attach nothing.}
 
 \item{...}{Additional arguments to be passed to \code{\link{com2links}}}
 }

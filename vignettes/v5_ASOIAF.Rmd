@@ -138,14 +138,14 @@ For interpretability, we convert these square matrices into long-format tables u
 
 ```{r}
 df_links <- com2links(
-  writetodisk = FALSE,
-  ad_ped_matrix = add, cn_ped_matrix = cn, mit_ped_matrix = mt,
+  write_to_disk = FALSE,
+  add_matrix = add, cn_matrix = cn, mit_matrix = mt,
   drop_upper_triangular = TRUE
 ) # %>%
 #  filter(ID1 != ID2)
 ```
 
-The function can return the entire matrix or just the lower triangular part, which is often sufficient for our purposes. Setting `drop_upper_triangular = TRUE` ensures we only retain one entry per dyad, since the matrices are symmetric. We also keep the data in memory by setting `writetodisk = FALSE`.
+The function can return the entire matrix or just the lower triangular part, which is often sufficient for our purposes. Setting `drop_upper_triangular = TRUE` ensures we only retain one entry per dyad, since the matrices are symmetric. We also keep the data in memory by setting `write_to_disk = FALSE`.
 
 ## Locate Jon and Daenerys
 
