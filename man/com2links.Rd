@@ -7,7 +7,8 @@
 com2links(
   rel_pairs_file = "dataRelatedPairs.csv",
   add_matrix = NULL,
-  mit_matrix = NULL,
+  mit_matrix = mt_matrix,
+  mt_matrix = NULL,
   cn_matrix = NULL,
   gen_vector = NULL,
   write_buffer_size = 1000,
@@ -43,6 +44,9 @@ com2links(
 \code{\link{ped2add}}. Written as \code{addRel}.}
 
 \item{mit_matrix}{Matrix of mitochondrial relatedness coefficients, e.g. from
+\code{\link{ped2mit}}. Written as \code{mitRel}.}
+
+\item{mt_matrix}{Matrix of mitochondrial relatedness coefficients, e.g. from
 \code{\link{ped2mit}}. Written as \code{mitRel}.}
 
 \item{cn_matrix}{Matrix of common nuclear relatedness coefficients, e.g. from

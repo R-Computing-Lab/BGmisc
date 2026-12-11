@@ -9,6 +9,8 @@
 #'   \code{\link{ped2add}}. Written as \code{addRel}.
 #' @param mit_matrix Matrix of mitochondrial relatedness coefficients, e.g. from
 #'   \code{\link{ped2mit}}. Written as \code{mitRel}.
+#' @param mt_matrix Matrix of mitochondrial relatedness coefficients, e.g. from
+#'   \code{\link{ped2mit}}. Written as \code{mitRel}.
 #' @param cn_matrix Matrix of common nuclear relatedness coefficients, e.g. from
 #'   \code{\link{ped2cn}}. Written as \code{cnuRel}.
 #' @param gen_vector Named numeric vector of generations from \code{\link{ped2gen}}. Matched to
@@ -55,7 +57,8 @@
 com2links <- function(
   rel_pairs_file = "dataRelatedPairs.csv",
   add_matrix = NULL,
-  mit_matrix = NULL,
+  mit_matrix = mt_matrix,
+  mt_matrix = NULL, # Deprecated but needed for backwards compatibility
   cn_matrix = NULL,
   gen_vector = NULL,
   #  pat_ped_matrix = NULL,

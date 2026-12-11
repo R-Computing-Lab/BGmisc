@@ -642,3 +642,4 @@ test_that("com2links deprecated argument names still work and warn", {
     "Supply only one of 'write_to_disk' and its deprecated alias 'writetodisk'"
   )
 })
+
