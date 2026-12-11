@@ -7,6 +7,8 @@
 * Added optional way to reduce file size when the pedigrees share matrices.
 * CRAN transition to tidygedcom for several gedcom file handlers as well as royal92 data
 * Add sparse matrix support for generation distance calculations
+* `com2links()` can now attach person-level pedigree variables to each kinship link as `<var>_k1` / `<var>_k2` columns, via `ped` with `famID`, `momID`, `dadID`, `matID`, `patID`, and `extra_vars`, and generation via `gen_vector` (the output of `ped2gen()`, matched by ID). Variables are attached once per write batch, so the per-column loop is unchanged.
+* Renamed `com2links()` arguments for consistency with the `ped2*()` wrappers: `ad_ped_matrix` -> `add_matrix`, `mit_ped_matrix`/`mt_ped_matrix` -> `mit_matrix`, `cn_ped_matrix` -> `cn_matrix`, `writetodisk` -> `write_to_disk`, and `include_all_links_1ped` -> `include_all_links`. The old names still work but are deprecated and give a warning. Output column names (`addRel`, `mitRel`, `cnuRel`) are unchanged.
 
 ## BGmisc 1.9.0
 * Added `addParentalChain()` and `addParentalFlag()` for tracing parental lineages. These functions support general parental-chain construction and convenient maternal and paternal lineage workflows. `addParentalFlag()` adds a binary indicator for whether each individual belongs to a specified parental chain, which can be useful for filtering, grouping, and lineage-specific summaries.

@@ -33,10 +33,10 @@ test_that("sliceFamilies creates correct output files for both mitRel = 1 and 0"
   )
 
   result <- com2links(
-    ad_ped_matrix = ad_ped_matrix,
-    mit_ped_matrix = mit_ped_matrix,
-    cn_ped_matrix = cn_ped_matrix,
-    writetodisk = TRUE,
+    add_matrix = ad_ped_matrix,
+    mit_matrix = mit_ped_matrix,
+    cn_matrix = cn_ped_matrix,
+    write_to_disk = TRUE,
     rel_pairs_file = "dataRelatedPairs.csv"
   )
   # Run function

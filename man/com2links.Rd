@@ -6,32 +6,51 @@
 \usage{
 com2links(
   rel_pairs_file = "dataRelatedPairs.csv",
-  ad_ped_matrix = NULL,
-  mit_ped_matrix = mt_ped_matrix,
-  mt_ped_matrix = NULL,
-  cn_ped_matrix = NULL,
+  add_matrix = NULL,
+  mit_matrix = NULL,
+  cn_matrix = NULL,
+  gen_vector = NULL,
   write_buffer_size = 1000,
   update_rate = 1000,
   gc = TRUE,
-  writetodisk = TRUE,
+  write_to_disk = TRUE,
   verbose = FALSE,
   legacy = FALSE,
   outcome_name = "data",
   drop_upper_triangular = TRUE,
-  include_all_links_1ped = FALSE,
-  ...
+  include_all_links = FALSE,
+  ped = NULL,
+  personID = "ID",
+  famID = NULL,
+  momID = NULL,
+  dadID = NULL,
+  matID = NULL,
+  patID = NULL,
+  extra_vars = NULL,
+  ...,
+  ad_ped_matrix = NULL,
+  mit_ped_matrix = NULL,
+  mt_ped_matrix = NULL,
+  cn_ped_matrix = NULL,
+  writetodisk = NULL,
+  include_all_links_1ped = NULL
 )
 }
 \arguments{
 \item{rel_pairs_file}{File path to write related pairs to (CSV format).}
 
-\item{ad_ped_matrix}{Matrix of additive genetic relatedness coefficients.}
+\item{add_matrix}{Matrix of additive genetic relatedness coefficients, e.g. from
+\code{\link{ped2add}}. Written as \code{addRel}.}
 
-\item{mit_ped_matrix}{Matrix of mitochondrial relatedness coefficients. Alias: \code{mt_ped_matrix}.}
+\item{mit_matrix}{Matrix of mitochondrial relatedness coefficients, e.g. from
+\code{\link{ped2mit}}. Written as \code{mitRel}.}
 
-\item{mt_ped_matrix}{Matrix of mitochondrial relatedness coefficients.}
+\item{cn_matrix}{Matrix of common nuclear relatedness coefficients, e.g. from
+\code{\link{ped2cn}}. Written as \code{cnuRel}.}
 
-\item{cn_ped_matrix}{Matrix of common nuclear relatedness coefficients.}
+\item{gen_vector}{Named numeric vector of generations from \code{\link{ped2gen}}. Matched to
+the matrix IDs by name and attached as \code{gen_k1} and \code{gen_k2}; \code{ped} is not
+needed. To attach a generation column already in \code{ped}, use \code{extra_vars} instead.}
 
 \item{write_buffer_size}{Number of related pairs to write to disk at a time.}
 
@@ -39,7 +58,7 @@ com2links(
 
 \item{gc}{Logical. If TRUE, performs garbage collection via \code{\link{gc}} to free memory.}
 
-\item{writetodisk}{Logical. If TRUE, writes the related pairs to disk; if FALSE, returns a data frame.}
+\item{write_to_disk}{Logical. If TRUE, writes the related pairs to disk; if FALSE, returns a data frame.}
 
 \item{verbose}{Logical. If TRUE, prints progress messages.}
 
@@ -49,12 +68,50 @@ com2links(
 
 \item{drop_upper_triangular}{Logical. If TRUE, drops the upper triangular portion of the matrix.}
 
-\item{include_all_links_1ped}{Logical. If TRUE, includes all links in the output. (Default is true when only one ped is provided)}
+\item{include_all_links}{Logical. If TRUE and only one relationship matrix is supplied,
+includes every pair in the output, not only pairs with a non-zero value.}
+
+\item{ped}{Optional pedigree data frame. Required when any of \code{famID}, \code{momID},
+\code{dadID}, \code{matID}, \code{patID}, or \code{extra_vars} is supplied.}
+
+\item{personID}{Character. Name of the column in \code{ped} for the person ID variable.
+Matched against the dimnames of the relationship matrices.}
+
+\item{famID}{Character. Name of the family ID column in \code{ped} to attach to each link
+as \code{famID_k1} and \code{famID_k2}. If NULL (default), not attached.}
+
+\item{momID}{Character. Name of the mother ID column in \code{ped} to attach to each link.
+If NULL (default), not attached.}
+
+\item{dadID}{Character. Name of the father ID column in \code{ped} to attach to each link.
+If NULL (default), not attached.}
+
+\item{matID}{Character. Name of the maternal line ID column in \code{ped} (see
+\code{\link{ped2maternal}}) to attach to each link. If NULL (default), not attached.}
+
+\item{patID}{Character. Name of the paternal line ID column in \code{ped} (see
+\code{\link{ped2paternal}}) to attach to each link. If NULL (default), not attached.}
+
+\item{extra_vars}{Character vector of any additional column names in \code{ped} to attach
+to each link. Each variable \code{x} is added as \code{x_k1} (value for \code{ID1}) and
+\code{x_k2} (value for \code{ID2}).}
 
 \item{...}{Additional arguments to be passed to \code{\link{com2links}}}
+
+\item{ad_ped_matrix}{Deprecated. Use \code{add_matrix}.}
+
+\item{mit_ped_matrix}{Deprecated. Use \code{mit_matrix}.}
+
+\item{mt_ped_matrix}{Deprecated. Use \code{mit_matrix}.}
+
+\item{cn_ped_matrix}{Deprecated. Use \code{cn_matrix}.}
+
+\item{writetodisk}{Deprecated. Use \code{write_to_disk}.}
+
+\item{include_all_links_1ped}{Deprecated. Use \code{include_all_links}.}
 }
 \value{
-A data frame of related pairs if \code{writetodisk} is FALSE; otherwise, writes the results to disk.
+A data frame of related pairs if \code{write_to_disk} is FALSE; otherwise, writes the results to disk.
 }
 \description{
 This function processes one or more sparse relationship components (additive, mitochondrial,
