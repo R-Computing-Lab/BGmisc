@@ -110,3 +110,98 @@ test_that("adjDirect handles mitochondrial component correctly", {
   expect_true(all(hazard$ID[out$iss] %in% hazard$ID))
   expect_true(all(hazard$ID[out$jss] %in% hazard$momID))
 })
+
+test_that("computeParentAdjacency matches across all methods for generation row component", {
+  data(hazard)
+  tolerance <- 1e-10
+  save_path <- tempdir()
+  config <- list(nr = nrow(hazard))
+  init_list <- vector("list", nrow(hazard))
+  init_lens <- integer(nrow(hazard))
+  checkpoint_files <- list(
+    parList = file.path(save_path, "parList.rds"),
+    lens = file.path(save_path, "lens.rds")
+  )
+
+  adj_loop <- computeParentAdjacency(
+    ped = hazard, component = "generation row", adjacency_method = "loop",
+    saveable = FALSE, resume = FALSE, save_path = save_path,
+    verbose = FALSE, lastComputed = 0, checkpoint_files = checkpoint_files,
+    update_rate = 10, parList = init_list, lens = init_lens,
+    save_rate_parlist = 20, config = config
+  ) |>
+    as.data.frame() |>
+    dplyr::arrange(iss, jss)
+
+  adj_indexed <- computeParentAdjacency(
+    ped = hazard, component = "generation row", adjacency_method = "indexed",
+    saveable = FALSE, resume = FALSE, save_path = save_path,
+    verbose = FALSE, lastComputed = 0, checkpoint_files = checkpoint_files,
+    update_rate = 10, parList = init_list, lens = init_lens,
+    save_rate_parlist = 20, config = config
+  ) |>
+    as.data.frame() |>
+    dplyr::arrange(iss, jss)
+
+  adj_direct <- computeParentAdjacency(
+    ped = hazard, component = "generation row", adjacency_method = "direct",
+    saveable = FALSE, resume = FALSE, save_path = save_path,
+    verbose = FALSE, lastComputed = 0, checkpoint_files = checkpoint_files,
+    update_rate = 10, parList = init_list, lens = init_lens,
+    save_rate_parlist = 20, config = config
+  ) |>
+    as.data.frame() |>
+    dplyr::arrange(iss, jss)
+
+  expect_equal(adj_loop, adj_indexed, tolerance = tolerance)
+  expect_equal(adj_loop, adj_direct, tolerance = tolerance)
+  expect_equal(adj_indexed, adj_direct, tolerance = tolerance)
+})
+
+
+test_that("computeParentAdjacency matches across all methods for generation depth component", {
+  data(hazard)
+  tolerance <- 1e-10
+  save_path <- tempdir()
+  config <- list(nr = nrow(hazard))
+  init_list <- vector("list", nrow(hazard))
+  init_lens <- integer(nrow(hazard))
+  checkpoint_files <- list(
+    parList = file.path(save_path, "parList.rds"),
+    lens = file.path(save_path, "lens.rds")
+  )
+
+  adj_loop <- computeParentAdjacency(
+    ped = hazard, component = "generation depth", adjacency_method = "loop",
+    saveable = FALSE, resume = FALSE, save_path = save_path,
+    verbose = FALSE, lastComputed = 0, checkpoint_files = checkpoint_files,
+    update_rate = 10, parList = init_list, lens = init_lens,
+    save_rate_parlist = 20, config = config
+  ) |>
+    as.data.frame() |>
+    dplyr::arrange(iss, jss)
+
+  adj_indexed <- computeParentAdjacency(
+    ped = hazard, component = "generation depth", adjacency_method = "indexed",
+    saveable = FALSE, resume = FALSE, save_path = save_path,
+    verbose = FALSE, lastComputed = 0, checkpoint_files = checkpoint_files,
+    update_rate = 10, parList = init_list, lens = init_lens,
+    save_rate_parlist = 20, config = config
+  ) |>
+    as.data.frame() |>
+    dplyr::arrange(iss, jss)
+
+  adj_direct <- computeParentAdjacency(
+    ped = hazard, component = "generation depth", adjacency_method = "direct",
+    saveable = FALSE, resume = FALSE, save_path = save_path,
+    verbose = FALSE, lastComputed = 0, checkpoint_files = checkpoint_files,
+    update_rate = 10, parList = init_list, lens = init_lens,
+    save_rate_parlist = 20, config = config
+  ) |>
+    as.data.frame() |>
+    dplyr::arrange(iss, jss)
+
+  expect_equal(adj_loop, adj_indexed, tolerance = tolerance)
+  expect_equal(adj_loop, adj_direct, tolerance = tolerance)
+  expect_equal(adj_indexed, adj_direct, tolerance = tolerance)
+})
