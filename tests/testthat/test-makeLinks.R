@@ -642,3 +642,37 @@ test_that("com2links deprecated argument names still work and warn", {
     "Supply only one of 'write_to_disk' and its deprecated alias 'writetodisk'"
   )
 })
+
+test_that("legacy positional matrix arguments expose compatibility failures", {
+  ids <- c("1", "2")
+  mit <- Matrix::sparseMatrix(
+    i = c(1L, 2L, 1L, 2L), j = c(1L, 1L, 2L, 2L),
+    x = rep(1, 4), dims = c(2L, 2L), dimnames = list(ids, ids)
+  )
+  cn <- mit
+  cn@x <- c(1, 0.5, 0.5, 1)
+
+  expect_warning(
+    positional_mit <- com2links("unused.csv", NULL, NULL, mit, writetodisk = FALSE),
+    "'writetodisk'.*deprecated"
+  )
+
+  expect_warning(
+    positional_mit_cn <- com2links("unused.csv", NULL, cn, mit, writetodisk = FALSE),
+    "'writetodisk'.*deprecated"
+  )
+  named_mit <- com2links(mit_matrix = mit, write_to_disk = FALSE)
+  named_mit_cn <- com2links(mit_matrix = mit, cn_matrix = cn, write_to_disk = FALSE)
+
+  expect_equal(positional_mit, com2links(cn_matrix = mit, write_to_disk = FALSE))
+  expect_equal(positional_mit_cn,
+               com2links(cn_matrix = mit, mit_matrix = cn, write_to_disk = FALSE))
+
+  expect_failure(expect_equal(positional_mit, named_mit))
+  expect_failure(expect_equal(positional_mit_cn, named_mit_cn))
+
+  expect_error(
+    com2links("unused.csv", NULL, NULL, mit, cn, write_to_disk = FALSE),
+    "'gen_vector' must be the named numeric vector"
+  )
+})
