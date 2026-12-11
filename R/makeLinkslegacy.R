@@ -1,5 +1,10 @@
 #' Convert Sparse Relationship Matrices to Kinship Links
 #' @inheritParams com2links
+#' @param ad_ped_matrix Matrix of additive genetic relatedness coefficients.
+#' @param mit_ped_matrix Matrix of mitochondrial relatedness coefficients. Alias: \code{mt_ped_matrix}.
+#' @param mt_ped_matrix Matrix of mitochondrial relatedness coefficients.
+#' @param cn_ped_matrix Matrix of common nuclear relatedness coefficients.
+#' @param writetodisk Logical. If TRUE, writes the related pairs to disk; if FALSE, returns a data frame.
 #' @keywords internal
 
 
@@ -504,6 +509,11 @@
 #' @description
 #' This legacy function converts pedigree matrices into a related pairs file.
 #' @inheritParams com2links
+#' @param ad_ped_matrix Matrix of additive genetic relatedness coefficients.
+#' @param mit_ped_matrix Matrix of mitochondrial relatedness coefficients. Alias: \code{mt_ped_matrix}.
+#' @param mt_ped_matrix Matrix of mitochondrial relatedness coefficients.
+#' @param cn_ped_matrix Matrix of common nuclear relatedness coefficients.
+#' @param writetodisk Logical. If TRUE, writes the related pairs to disk; if FALSE, returns a data frame.
 #' @keywords internal
 
 

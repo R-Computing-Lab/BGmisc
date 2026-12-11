@@ -302,18 +302,18 @@ if (FALSE) {
       file.remove("dataRelatedPairs.csv")
     }, regular = {
       com2links(
-        ad_ped_matrix = ad_ped_matrix,
-        mit_ped_matrix = mit_ped_matrix,
-        cn_ped_matrix = cn_ped_matrix,
-        writetodisk = TRUE,
+        add_matrix = ad_ped_matrix,
+        mit_matrix = mit_ped_matrix,
+        cn_matrix = cn_ped_matrix,
+        write_to_disk = TRUE,
         verbose = verbose
       )
       file.remove("dataRelatedPairs.csv")
     }, legacy = {
       com2links(
-        ad_ped_matrix = ad_ped_matrix,
-        mit_ped_matrix = mit_ped_matrix,
-        cn_ped_matrix = cn_ped_matrix,
+        add_matrix = ad_ped_matrix,
+        mit_matrix = mit_ped_matrix,
+        cn_matrix = cn_ped_matrix,
         verbose = verbose,
         legacy = TRUE
       )
