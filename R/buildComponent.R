@@ -299,6 +299,37 @@ ped2com <- function(ped, component,
     if (length(child) > 0L) {
       n_edges <- length(child)
 
+      # The search below must not depend on the order of rows in `ped` or on
+      # IDs. Renumber people by the shape of the tree instead: the longest
+      # line of descendants below them first, then number of children. The
+      # first person is then a founder at the top of the deepest line, so the
+      # search starts from the main lineage rather than a married-in line.
+      below <- integer(config$nr)
+      kids_left <- tabulate(parent, nbins = config$nr)
+      layer <- kids_left == 0L
+      done <- layer
+      while (any(layer)) {
+        e <- layer[child]
+        if (!any(e)) {
+          break
+        }
+        p <- parent[e]
+        cand <- below[child[e]] + 1L
+        o <- order(p, -cand, method = "radix")
+        first <- o[!duplicated(p[o])]
+        below[p[first]] <- pmax(below[p[first]], cand[first])
+        kids_left <- kids_left - tabulate(p, nbins = config$nr)
+        layer <- !done & kids_left == 0L
+        done <- done | layer
+      }
+      tree_order <- order(-below, -tabulate(parent, nbins = config$nr),
+        method = "radix"
+      )
+      rank <- integer(config$nr)
+      rank[tree_order] <- seq_len(config$nr)
+      child <- rank[child]
+      parent <- rank[parent]
+
       # Make each pedigree edge traversable in both directions.
       from <- c(parent, child)
       to <- c(child, parent)
@@ -309,7 +340,7 @@ ped2com <- function(ped, component,
 
       # Group incident edges by source row. Radix ordering keeps this close to
       # linear for integer pedigree row indices.
-      ord <- order(from, method = "radix")
+      ord <- order(from, to, method = "radix")
       from <- from[ord]
       to <- to[ord]
       step <- step[ord]
@@ -409,6 +440,9 @@ ped2com <- function(ped, component,
         gen[component] <- gen[component] - min(gen[component]) + 1L
         # shift so top row is 1
       }
+
+      # Back from tree order to the rows of `ped`.
+      gen <- stats::setNames(gen[rank], as.character(ped$ID))
 
       if (has_conflict) {
         warning(
