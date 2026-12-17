@@ -35,8 +35,7 @@ Imports:
     igraph,
     Matrix,
     methods,
-    stats,
-    stringr
+    stats
 Suggests: 
     corrplot,
     discord,
@@ -52,6 +51,7 @@ Suggests:
     rmarkdown,
     testthat (>= 3.0.0),
     tidyverse,
+    stringr,
     withr
 VignetteBuilder: 
     knitr
@@ -59,4 +59,4 @@ Config/testthat/edition: 3
 Encoding: UTF-8
 Language: en-US
 LazyData: true
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2

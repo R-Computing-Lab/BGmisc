@@ -1,6 +1,6 @@
 #' Take a pedigree and turn it into a relatedness matrix
 #' @param ped a pedigree dataset.  Needs ID, momID, and dadID columns
-#' @param component character.  Which component of the pedigree to return.  See Details.
+#' @param component character. Which component of the pedigree to return. For generation calculations, \code{"generation"} is the default alias (currently \code{"generation depth"}); use \code{"generation row"} or \code{"generation depth"} to select an implementation explicitly. See Details.
 #' @param max_gen the maximum number of iterations that the adjacency matrix is multiplied to get the relatedness matrix. `Inf` uses as many iterations as there are in the data. Defaults to 25.
 #' @param sparse logical.  If TRUE, use and return sparse matrices from Matrix package
 #' @param verbose logical.  If TRUE, print progress through stages of algorithm
@@ -108,6 +108,8 @@ ped2com <- function(ped, component,
   config$component <- match.arg(tolower(config$component),
     choices = c(
       "generation",
+      "generation row",
+      "generation depth",
       "additive",
       "common nuclear",
       "mitochondrial",
@@ -115,6 +117,14 @@ ped2com <- function(ped, component,
       "distance"
     )
   )
+
+  # "generation" is the public/default alias. Keep the original ancestor-depth
+  # behavior as the default for backward compatibility. To change the default
+  # later, only this mapping needs to change.
+  if (config$component == "generation") {
+    config$component <- "generation depth"
+  }
+
 
   transpose_method_options <- c(
     "tcrossprod", "crossprod", "star",
@@ -149,7 +159,7 @@ ped2com <- function(ped, component,
   }
   # "schur" is a pure argument-compatibility constraint, checked here for the
   # same reason adjacency_method/transpose_method are validated up front --
-  # this is NOT the correction itself running early. Components that return
+  # Components that return
   # before the tcrossprod step (generation/distance/common nuclear) would
   # otherwise never reach the check below and silently skip the correction.
   if (isTRUE(config$repair_rowless_parents) && config$rowless_parents_method == "schur" &&
@@ -224,7 +234,6 @@ ped2com <- function(ped, component,
     mz_id_pairs <- df_mz$pair_ids
   }
 
-
   # Load final result if computation was completed
   if (config$resume == TRUE && file.exists(checkpoint_files$final_matrix)) {
     if (config$verbose == TRUE) cat("Loading final computed matrix...\n")
@@ -234,7 +243,13 @@ ped2com <- function(ped, component,
   if (config$mz_method %in% c("merging") && config$mz_twins == TRUE && !is.null(mz_row_pairs) && length(mz_row_pairs) > 0 &&
     config$component %in% c("additive")) {
     # replace all MZ twin IDs with the first twin's ID in each pair so they are merged for the path tracing and all subsequent steps.  We will copy the values back to the second twin at the end.
-    ped <- fuseTwins(ped = ped, mz_row_pairs = mz_row_pairs, mz_id_pairs = mz_id_pairs, config = config, beta = beta)
+    ped <- fuseTwins(
+      ped = ped,
+      mz_row_pairs = mz_row_pairs,
+      mz_id_pairs = mz_id_pairs,
+      config = config,
+      beta = beta
+    )
     if (config$verbose == TRUE) {
       message("Merged ", length(mz_row_pairs), " MZ twin pair(s) in pedigree dataset for path tracing")
     }
@@ -264,6 +279,32 @@ ped2com <- function(ped, component,
     ped = ped,
     config = config
   )
+
+  # Generation row only needs the parent-child edge list computed above. For
+  # generation row/depth, additive, and distance, iss is the child row and jss is the
+  # parent row. This avoids constructing isPar.
+  #
+  # The method itself is in R/helpGenerationRow.R: .generation_row() and the
+  # helpers it calls (.lines_below(), .tree_rank(), .edge_index(),
+  # .search_rows(), .place_parentless()).
+  if (config$component == "generation row") {
+    gen <- .generation_row(
+      child = as.integer(list_of_adjacencies$iss),
+      parent = as.integer(list_of_adjacencies$jss),
+      nr = config$nr,
+      ids = as.character(ped$ID)
+    )
+
+    gen <- .subsetKeepIds(
+      component = gen,
+      keep_ids = config$keep_ids,
+      available_ids = as.character(ped$ID),
+      config = config,
+      verbose_message = "Subsetting generation component to %d target individuals\n"
+    )
+
+    return(gen)
+  }
 
   ## B. Resume loop from the next uncomputed index
 
@@ -438,7 +479,7 @@ ped2com <- function(ped, component,
     saveRDS(r, file = checkpoint_files$ram_checkpoint, compress = config$compress)
   }
 
-  if (config$component == "generation") { # no need to do the rest
+  if (config$component == "generation depth") { # no need to do the rest
     gen <- .subsetKeepIds(
       component = gen,
       keep_ids = config$keep_ids,
@@ -547,7 +588,7 @@ ped2com <- function(ped, component,
 
   use_tcrossprod_checkpoint <- FALSE
   if (config$resume == TRUE && file.exists(checkpoint_files$tcrossprod_checkpoint) &&
-    config$component != "generation") {
+    !config$component %in% c("generation", "generation row", "generation depth")) {
     saved_keep_ids <- if (file.exists(checkpoint_files$tcrossprod_ids)) {
       readRDS(checkpoint_files$tcrossprod_ids)
     } else {
@@ -766,7 +807,7 @@ ped2com <- function(ped, component,
 #' @inheritParams ped2com
 .assignParentValue <- function(component) {
   # Set parent values depending on the component type
-  if (component %in% c("generation", "additive", "distance")) {
+  if (component %in% c("generation", "generation row", "generation depth", "additive", "distance")) {
     parVal <- .5
   } else if (component %in%
     c("common nuclear", "mitochondrial", "mtdna", "mitochondria")) {
