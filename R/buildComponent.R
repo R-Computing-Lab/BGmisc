@@ -282,179 +282,18 @@ ped2com <- function(ped, component,
 
   # Generation row only needs the parent-child edge list computed above. For
   # generation row/depth, additive, and distance, iss is the child row and jss is the
-  # parent row.  Traverse those edges in both directions to assign each person
-  # to a pedigree row:
+  # parent row. This avoids constructing isPar.
   #
-  #   parent -> child : +1
-  #   child  -> parent: -1
-  #
-  # This avoids constructing isPar
+  # The method itself is in R/helpGenerationRow.R: .generation_row() and the
+  # helpers it calls (.lines_below(), .tree_rank(), .edge_index(),
+  # .search_rows(), .place_parentless()).
   if (config$component == "generation row") {
-    child <- as.integer(list_of_adjacencies$iss)
-    parent <- as.integer(list_of_adjacencies$jss)
-
-    gen <- rep.int(NA_integer_, config$nr)
-    names(gen) <- as.character(ped$ID)
-
-    if (length(child) > 0L) {
-      n_edges <- length(child)
-
-      # The search below must not depend on the order of rows in `ped` or on
-      # IDs. Renumber people by the shape of the tree instead: the longest
-      # line of descendants below them first, then number of children. The
-      # first person is then a founder at the top of the deepest line, so the
-      # search starts from the main lineage rather than a married-in line.
-      below <- integer(config$nr)
-      kids_left <- tabulate(parent, nbins = config$nr)
-      layer <- kids_left == 0L
-      done <- layer
-      while (any(layer)) {
-        e <- layer[child]
-        if (!any(e)) {
-          break
-        }
-        p <- parent[e]
-        cand <- below[child[e]] + 1L
-        o <- order(p, -cand, method = "radix")
-        first <- o[!duplicated(p[o])]
-        below[p[first]] <- pmax(below[p[first]], cand[first])
-        kids_left <- kids_left - tabulate(p, nbins = config$nr)
-        layer <- !done & kids_left == 0L
-        done <- done | layer
-      }
-      tree_order <- order(-below, -tabulate(parent, nbins = config$nr),
-        method = "radix"
-      )
-      rank <- integer(config$nr)
-      rank[tree_order] <- seq_len(config$nr)
-      child <- rank[child]
-      parent <- rank[parent]
-
-      # Make each pedigree edge traversable in both directions.
-      from <- c(parent, child)
-      to <- c(child, parent)
-      step <- c(
-        rep.int(1L, n_edges),
-        rep.int(-1L, n_edges)
-      )
-
-      # Group incident edges by source row. Radix ordering keeps this close to
-      # linear for integer pedigree row indices.
-      ord <- order(from, to, method = "radix")
-      from <- from[ord]
-      to <- to[ord]
-      step <- step[ord]
-
-      degree <- tabulate(from, nbins = config$nr)
-      edge_end <- cumsum(degree)
-      edge_start <- edge_end - degree + 1L
-
-      # One reusable queue is enough for every connected component.
-      queue <- integer(config$nr)
-      has_conflict <- FALSE
-
-      for (root in seq_len(config$nr)) {
-        if (!is.na(gen[root])) {
-          next
-        }
-
-        # The absolute starting value is arbitrary. Relative row differences
-        # are fixed by the graph; the component is shifted to start at 1 below.
-        gen[root] <- 0L
-        head <- 1L
-        tail <- 1L
-        queue[1L] <- root
-
-        while (head <= tail) {
-          current <- queue[head]
-          head <- head + 1L
-
-          if (degree[current] == 0L) {
-            next
-          }
-
-          edge_idx <- edge_start[current]:edge_end[current]
-          neighbor <- to[edge_idx]
-          proposed <- gen[current] + step[edge_idx]
-
-          known <- !is.na(gen[neighbor])
-
-          if (any(known) &&
-            any(gen[neighbor[known]] != proposed[known])) {
-            # Record the conflict; the warning is issued once after the loop.
-            has_conflict <- TRUE
-
-            # Case 1: a child of the current person is placed too high.
-            # Push that child down, and re-queue them so their children follow.
-            is_kid <- known & step[edge_idx] == 1L
-            moved <- is_kid & proposed > gen[neighbor]
-            if (any(moved)) {
-              gen[neighbor[moved]] <- proposed[moved]
-              queue[(tail + 1L):(tail + sum(moved))] <- neighbor[moved]
-              tail <- tail + sum(moved)
-            }
-
-            # Case 2: a parent of the current person is not above them.
-            # Push the current person down instead, and re-queue them.
-            is_par <- known & step[edge_idx] == -1L
-            too_low <- is_par & gen[neighbor] >= gen[current]
-            if (any(too_low)) {
-              gen[current] <- max(gen[neighbor[too_low]]) + 1L
-              tail <- tail + 1L
-              queue[tail] <- current
-            }
-          }
-
-          new <- !known
-
-          if (any(new)) {
-            new_neighbor <- neighbor[new]
-            new_gen <- proposed[new]
-
-            # Avoid enqueueing the same row twice if duplicate edges are
-            # present in the pedigree.
-            keep <- !duplicated(new_neighbor)
-            new_neighbor <- new_neighbor[keep]
-            new_gen <- new_gen[keep]
-
-            gen[new_neighbor] <- new_gen
-
-            n_new <- length(new_neighbor)
-            queue[(tail + 1L):(tail + n_new)] <- new_neighbor
-            tail <- tail + n_new
-          }
-        } # <- the search for this family ends here
-
-        component <- queue[seq_len(tail)] # everyone in this family
-
-
-        # People with no parents (founders, married-in spouses) are only
-        # constrained by their children: place them just above their highest child.
-        no_par <- component[!(component %in% child)]
-        e <- parent %in% no_par
-        if (any(e)) {
-          top_kid <- tapply(gen[child[e]], parent[e], min)
-          gen[as.integer(names(top_kid))] <- as.integer(top_kid) - 1L
-        }
-
-        gen[component] <- gen[component] - min(gen[component]) + 1L
-        # shift so top row is 1
-      }
-
-      # Back from tree order to the rows of `ped`.
-      gen <- stats::setNames(gen[rank], as.character(ped$ID))
-
-      if (has_conflict) {
-        warning(
-          "Pedigree cannot be assigned to discrete generation rows: ",
-          "conflicting parent-child paths imply different generations ",
-          "for the same individual.",
-          call. = FALSE
-        )
-      }
-    } else {
-      gen[] <- 1L
-    }
+    gen <- .generation_row(
+      child = as.integer(list_of_adjacencies$iss),
+      parent = as.integer(list_of_adjacencies$jss),
+      nr = config$nr,
+      ids = as.character(ped$ID)
+    )
 
     gen <- .subsetKeepIds(
       component = gen,
