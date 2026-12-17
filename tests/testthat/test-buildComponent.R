@@ -501,6 +501,36 @@ test_that("generation row result does not depend on row order when rows conflict
   expect_equal(reversed, forward)
 })
 
+# A + B -> C, D. C + E -> F. D + G -> H. Uncle D + niece F -> I. H + I -> J.
+# Two married-in spouses (E, G) and a union across generations.
+uncle_niece_ped_10 <- data.frame(
+  ID = 1:10, #  A   B  C  D   E  F   G  H  I  J
+  momID = c(NA, NA, 2, 2, NA, 5, NA, 7, 6, 9),
+  dadID = c(NA, NA, 1, 1, NA, 3, NA, 4, 4, 8)
+)
+
+test_that("generation row result does not depend on shuffled row order", {
+  forward <- gen_row_quiet(uncle_niece_ped_10)
+  withr::with_seed(2024, {
+    for (i in 1:20) {
+      shuffled <- uncle_niece_ped_10[sample(nrow(uncle_niece_ped_10)), ]
+      expect_equal(gen_row_quiet(shuffled), forward)
+    }
+  })
+})
+
+test_that("generation row warns only once per call when rows conflict", {
+  n_warn <- 0L
+  withCallingHandlers(
+    ped2com(uncle_niece_ped_10, component = "generation row", sparse = FALSE),
+    warning = function(w) {
+      n_warn <<- n_warn + 1L
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_equal(n_warn, 1L)
+})
+
 
 # ── ram_checkpoint ────────────────────────────────────────────────────────────
 

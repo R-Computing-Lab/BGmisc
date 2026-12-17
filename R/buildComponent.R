@@ -320,6 +320,7 @@ ped2com <- function(ped, component,
 
       # One reusable queue is enough for every connected component.
       queue <- integer(config$nr)
+      has_conflict <- FALSE
 
       for (root in seq_len(config$nr)) {
         if (!is.na(gen[root])) {
@@ -349,13 +350,8 @@ ped2com <- function(ped, component,
 
           if (any(known) &&
             any(gen[neighbor[known]] != proposed[known])) {
-            warning(
-              "Pedigree cannot be assigned to discrete generation rows: ",
-              "conflicting parent-child paths imply different generations ",
-              "for the same individual."
-            )
-            # soluution: assign the minimum generation to each individual
-            #  gen[neighbor[known]] <- pmin(gen[neighbor[known]], proposed[known])
+            # Record the conflict; the warning is issued once after the loop.
+            has_conflict <- TRUE
 
             # Case 1: a child of the current person is placed too high.
             # Push that child down, and re-queue them so their children follow.
@@ -412,6 +408,15 @@ ped2com <- function(ped, component,
 
         gen[component] <- gen[component] - min(gen[component]) + 1L
         # shift so top row is 1
+      }
+
+      if (has_conflict) {
+        warning(
+          "Pedigree cannot be assigned to discrete generation rows: ",
+          "conflicting parent-child paths imply different generations ",
+          "for the same individual.",
+          call. = FALSE
+        )
       }
     } else {
       gen[] <- 1L
@@ -710,7 +715,7 @@ ped2com <- function(ped, component,
 
   use_tcrossprod_checkpoint <- FALSE
   if (config$resume == TRUE && file.exists(checkpoint_files$tcrossprod_checkpoint) &&
-    config$component != "generation") {
+    !config$component %in% c("generation", "generation row", "generation depth")) {
     saved_keep_ids <- if (file.exists(checkpoint_files$tcrossprod_ids)) {
       readRDS(checkpoint_files$tcrossprod_ids)
     } else {
