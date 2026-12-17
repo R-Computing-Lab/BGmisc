@@ -1,0 +1,32 @@
+library(BGmisc)
+library(ggpedigree)
+
+data(inbreeding)
+inbreeding_df <- inbreeding
+inbreeding_df$gen_row <- ped2com(inbreeding,
+                           component = "generation row", sparse = FALSE,
+                           keep_ids = NULL
+)
+
+inbreeding_df$gen_depth <- ped2com(inbreeding,
+                                 component = "generation depth", sparse = FALSE,
+                                 keep_ids = NULL
+)
+
+inbreeding_df$personID <- inbreeding_df$ID
+inbreeding_df[!inbreeding_df$gen_row == inbreeding_df$gen,]
+
+ggpedigree(inbreeding_df[inbreeding_df$famID ==8,],config = list(code_male = 0))
+
+
+# get the gen component out of the mega fam
+# slice by gen
+# get birth year summray stats by gen
+
+# use those to anchor tiny families to big gen. most families are 2 gens, come up with sensible alignment rule for the tiny families, like use generation
+
+# goal is eliminate generation as the explaination for x chrom
+
+# empirically segmenting genertaios to determine birth cohorts
+
+#
