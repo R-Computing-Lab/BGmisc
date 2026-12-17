@@ -558,6 +558,83 @@ test_that("generation row anchors a married-in line with recorded parents by its
   expect_equal(n_warn, 0L)
 })
 
+# ── Generation row: order comes from the tree, not the data ─────────────────
+#
+# Rows must not depend on the order of rows in `ped` or on the ID values.
+
+# Give everyone in `ped` a new ID, keeping the family the same
+relabel_ped <- function(ped, new_ids) {
+  map <- stats::setNames(new_ids, ped$ID)
+  data.frame(
+    ID = unname(map[as.character(ped$ID)]),
+    momID = unname(map[as.character(ped$momID)]),
+    dadID = unname(map[as.character(ped$dadID)])
+  )
+}
+
+# Rows for each person of `ped`, in the order of ped$ID
+gen_row_by_person <- function(ped) {
+  g <- suppressWarnings(
+    ped2com(ped, component = "generation row", sparse = FALSE)
+  )
+  unname(g[as.character(ped$ID)])
+}
+
+test_that("generation row result does not depend on which person is the first row", {
+  for (ped in list(uncle_niece_ped, uncle_niece_ped_10, inlaw_ped)) {
+    expected <- gen_row_quiet(ped)
+    for (k in seq_len(nrow(ped))) {
+      first_k <- ped[c(k, setdiff(seq_len(nrow(ped)), k)), ]
+      expect_equal(gen_row_quiet(first_k), expected)
+    }
+  }
+})
+
+test_that("generation row result does not depend on ID values", {
+  withr::with_seed(2024, {
+    for (ped in list(uncle_niece_ped, uncle_niece_ped_10, inlaw_ped)) {
+      expected <- gen_row_by_person(ped)
+      for (i in 1:20) {
+        relabelled <- relabel_ped(ped, sample(nrow(ped)) + 1000L)
+        expect_equal(gen_row_by_person(relabelled), expected)
+      }
+    }
+  })
+})
+
+test_that("generation row is stable across row order and IDs in package data", {
+  data(inbreeding, hazard, potter, package = "BGmisc", envir = environment())
+  peds <- list(
+    inbreeding = inbreeding[, c("ID", "momID", "dadID")],
+    hazard = hazard[, c("ID", "momID", "dadID")],
+    potter = data.frame(
+      ID = potter$personID, momID = potter$momID, dadID = potter$dadID
+    )
+  )
+
+  withr::with_seed(2024, {
+    for (ped in peds) {
+      expected <- gen_row_by_person(ped)
+
+      # Every child sits below each of their parents
+      gen <- stats::setNames(expected, ped$ID)
+      expect_true(all(parent_child_gaps(ped, gen) >= 1L, na.rm = TRUE))
+
+      for (i in 1:10) {
+        shuffled <- ped[sample(nrow(ped)), ]
+        expect_equal(
+          unname(suppressWarnings(
+            ped2com(shuffled, component = "generation row", sparse = FALSE)
+          )[as.character(ped$ID)]),
+          expected
+        )
+        relabelled <- relabel_ped(ped, sample(nrow(ped)) + 100000L)
+        expect_equal(gen_row_by_person(relabelled), expected)
+      }
+    }
+  })
+})
+
 
 # ── ram_checkpoint ────────────────────────────────────────────────────────────
 
