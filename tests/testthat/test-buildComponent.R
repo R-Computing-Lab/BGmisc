@@ -531,6 +531,33 @@ test_that("generation row warns only once per call when rows conflict", {
   expect_equal(n_warn, 1L)
 })
 
+# A + B -> P. P + Q -> C. X + Y -> E (married in, with recorded parents).
+# C + E -> F. E's line connects to the family only through F, so it is
+# anchored by F: E sits in their spouse C's row, and X, Y in P and Q's row.
+inlaw_ped <- data.frame(
+  ID = 1:9, #  A   B   Q  P  C   X   Y  E  F
+  momID = c(NA, NA, NA, 2, 3, NA, NA, 7, 8),
+  dadID = c(NA, NA, NA, 1, 4, NA, NA, 6, 5)
+)
+
+test_that("generation row anchors a married-in line with recorded parents by its child", {
+  n_warn <- 0L
+  gen <- withCallingHandlers(
+    ped2com(inlaw_ped, component = "generation row", sparse = FALSE),
+    warning = function(w) {
+      n_warn <<- n_warn + 1L
+      invokeRestart("muffleWarning")
+    }
+  )
+  gen <- gen[as.character(inlaw_ped$ID)]
+
+  # A B Q P C X Y E F
+  expect_equal(unname(gen), c(1L, 1L, 2L, 2L, 3L, 2L, 2L, 3L, 4L))
+  # No inbreeding here, so every child is exactly one row below each parent
+  expect_true(all(parent_child_gaps(inlaw_ped, gen) == 1L))
+  expect_equal(n_warn, 0L)
+})
+
 
 # ── ram_checkpoint ────────────────────────────────────────────────────────────
 
