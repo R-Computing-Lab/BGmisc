@@ -1,22 +1,3 @@
-# ── Internal helpers ───────────────────────────────────────────────────────────
-
-test_that(".assignParentValue works", {
-  expect_equal(.assignParentValue("generation"), .5)
-  expect_equal(.assignParentValue("additive"), .5)
-  expect_equal(.assignParentValue("generation row"), .5)
-  expect_equal(.assignParentValue("generation depth"), .5)
-  expect_equal(.assignParentValue("common nuclear"), 1)
-  expect_equal(.assignParentValue("mitochondrial"), 1)
-  expect_equal(.assignParentValue("mtdna"), 1)
-  expect_equal(.assignParentValue("mitochondria"), 1)
-
-  expect_error(
-    .assignParentValue("unknown component"),
-    "Don't know how to set parental value"
-  )
-})
-
-
 # ── Shared pedigrees ──────────────────────────────────────────────────────────
 
 # A + B -> C, D (brothers). C + E -> F. Uncle D + niece F -> G.
@@ -44,22 +25,54 @@ inlaw_ped <- data.frame(
   dadID = c(NA, NA, NA, 1, 4, NA, NA, 6, 5)
 )
 
+
+
+mz_ped <- data.frame(
+  ID = c(1, 2, 3, 4),
+  momID = c(NA, NA, 2, 2),
+  dadID = c(NA, NA, 1, 1),
+  sex = c("M", "F", "M", "M"),
+  twinID = c(NA, NA, 4, 3),
+  zygosity = c(NA, NA, "MZ", "MZ")
+)
+
+dz_ped <- data.frame(
+  ID = c(1, 2, 3, 4),
+  momID = c(NA, NA, 2, 2),
+  dadID = c(NA, NA, 1, 1),
+  sex = c("M", "F", "M", "F"),
+  twinID = c(NA, NA, 4, 3),
+  zygosity = c(NA, NA, "DZ", "DZ")
+)
+
 # ── Shared test helpers ───────────────────────────────────────────────────────
 
 # Run generation row, returning the result in ID order with warnings muffled
-gen_row_quiet <- function(ped) {
-  g <- suppressWarnings(
-    ped2com(ped, component = "generation row", sparse = FALSE)
+gen_method_quiet <- function(ped, sort = FALSE, component = "generation row") {
+  g <- withCallingHandlers(
+    ped2com(ped, component = component, sparse = FALSE),
+    warning = function(w) {
+      if (grepl("cannot be assigned to discrete generation rows", conditionMessage(w))) {
+        invokeRestart("muffleWarning")
+      }
+    }
   )
-  g[as.character(sort(ped$ID))]
+  if (sort) {
+    g[as.character(sort(ped$ID))]
+  } else {
+    g
+  }
 }
 
-gen_dis_quiet <- function(ped) {
-  g <- suppressWarnings(
-    ped2com(ped, component = "generation distance", sparse = FALSE)
-  )
-  g[as.character(sort(ped$ID))]
+gen_row_quiet <- function(ped) {
+  gen_method_quiet(ped, sort = TRUE, component = "generation row")
 }
+
+
+gen_dis_quiet <- function(ped) {
+  gen_method_quiet(ped, sort = TRUE, component = "generation distance")
+}
+
 
 # Row gap (child row - parent row) for every parent-child pair
 parent_child_gaps <- function(ped, gen) {
@@ -81,24 +94,37 @@ relabel_ped <- function(ped, new_ids) {
 
 # Rows for each person of `ped`, in the order of ped$ID
 gen_row_by_person <- function(ped) {
-  g <- suppressWarnings(
-    ped2com(ped, component = "generation row", sparse = FALSE)
-  )
+  g <- gen_row_quiet(ped)
   unname(g[as.character(ped$ID)])
 }
+
+
+
+# ── Internal helpers  check──────────────────────────────────────────────────────────
+
+test_that(".assignParentValue works", {
+  expect_equal(.assignParentValue("generation"), .5)
+  expect_equal(.assignParentValue("additive"), .5)
+  expect_equal(.assignParentValue("generation row"), .5)
+  expect_equal(.assignParentValue("generation depth"), .5)
+  expect_equal(.assignParentValue("common nuclear"), 1)
+  expect_equal(.assignParentValue("mitochondrial"), 1)
+  expect_equal(.assignParentValue("mtdna"), 1)
+  expect_equal(.assignParentValue("mitochondria"), 1)
+
+  expect_error(
+    .assignParentValue("unknown component"),
+    "Don't know how to set parental value"
+  )
+})
+
+
 
 # ── MZ twins: basic behavior ──────────────────────────────────────────────────
 
 test_that("MZ twins coded at relatedness 1 via twinID column (minimal data.frame)", {
   # Simple pedigree: two parents and two MZ twin children
-  ped <- data.frame(
-    ID = c(1, 2, 3, 4),
-    momID = c(NA, NA, 2, 2),
-    dadID = c(NA, NA, 1, 1),
-    sex = c("M", "F", "M", "M"),
-    twinID = c(NA, NA, 4, 3),
-    zygosity = c(NA, NA, "MZ", "MZ")
-  )
+  ped <- mz_ped
 
   # Without mz_twins: siblings get 0.5
   r_no_mz <- ped2add(ped, mz_twins = FALSE, sparse = FALSE)
@@ -122,13 +148,8 @@ test_that("MZ twins coded at relatedness 1 via twinID column (minimal data.frame
 })
 
 test_that("MZ twins without zygosity column assumes all twinID pairs are MZ", {
-  ped <- data.frame(
-    ID = c(1, 2, 3, 4),
-    momID = c(NA, NA, 2, 2),
-    dadID = c(NA, NA, 1, 1),
-    sex = c("M", "F", "M", "M"),
-    twinID = c(NA, NA, 4, 3)
-  )
+  ped <- mz_ped
+  ped$zygosity <- NULL
 
   r_mz <- ped2add(ped, mz_twins = TRUE, sparse = FALSE)
   expect_equal(r_mz["3", "4"], 1.0)
@@ -136,19 +157,11 @@ test_that("MZ twins without zygosity column assumes all twinID pairs are MZ", {
 })
 
 test_that("DZ twins with zygosity column are NOT modified", {
-  ped <- data.frame(
-    ID = c(1, 2, 3, 4),
-    momID = c(NA, NA, 2, 2),
-    dadID = c(NA, NA, 1, 1),
-    sex = c("M", "F", "M", "F"),
-    twinID = c(NA, NA, 4, 3),
-    zygosity = c(NA, NA, "DZ", "DZ")
-  )
-
-  r_mz <- ped2add(ped, mz_twins = TRUE, sparse = FALSE)
+  ped <- dz_ped
+  r_dz <- ped2add(ped, mz_twins = TRUE, sparse = FALSE)
   # DZ twins remain at sibling relatedness = 0.5
-  expect_equal(r_mz["3", "4"], 0.5)
-  expect_equal(r_mz["4", "3"], 0.5)
+  expect_equal(r_dz["3", "4"], 0.5)
+  expect_equal(r_dz["4", "3"], 0.5)
 })
 
 
@@ -250,7 +263,7 @@ test_that("MZ twins coded at relatedness 1 via twinID column", {
 # ── MZ twins: complex pedigrees ───────────────────────────────────────────────
 
 test_that("MZ twins coded at relatedness 1 via twinID column (complex pedigree)", {
-  set.seed(1667)
+  withr::local_seed(1667)
   Ngen <- 5
   kpc <- 4
   sexR <- .50 # sometimes fails above .5
@@ -260,7 +273,10 @@ test_that("MZ twins coded at relatedness 1 via twinID column (complex pedigree)"
 
   # create base pedigree with twins at gen_twin
 
-  df_midgen_base <- simulatePedigree(kpc = kpc, Ngen = Ngen, sexR = sexR, marR = marR, beta = TRUE) |>
+  df_midgen_base <- simulatePedigree(kpc = kpc,
+                                     Ngen = Ngen,
+                                     sexR = sexR,
+                                     marR = marR, beta = TRUE) |>
     makeTwins(gen_twin = gen_twin)
 
   twinIDS <- findMZtwins(df_midgen_base,
@@ -315,30 +331,39 @@ test_that("MZ twins coded at relatedness 1 via twinID column (complex pedigree)"
 
     family_rows <- unique(c(twin_rows, child_rows))
 
+
+    # indexed by row
     expect_equal(sum(as.matrix(r_mz1[family_rows, family_rows]) - as.matrix(r_mz2[family_rows, family_rows])), 0)
 
     expect_gt(sum(as.matrix(r_mz1[family_rows, family_rows])), sum(as.matrix(r_mz3[family_rows, family_rows])))
 
     expect_gt(sum(as.matrix(r_mz2[family_rows, family_rows])), sum(as.matrix(r_mz3[family_rows, family_rows])))
 
+    # indexed by id
+    family_ids <- as.character(df_midgen$ID[unique(c(twin_rows, child_rows))])
+    expect_equal(sum(as.matrix(r_mz1[family_ids, family_ids]) - as.matrix(r_mz2[family_ids, family_ids])), 0)
+    expect_gt(sum(as.matrix(r_mz1[family_ids, family_ids])), sum(as.matrix(r_mz3[family_ids, family_ids])))
+    expect_gt(sum(as.matrix(r_mz2[family_ids, family_ids])), sum(as.matrix(r_mz3[family_ids, family_ids])))
+
+    expect_equal(as.matrix(r_mz1[family_ids, family_ids]),
+                 as.matrix(r_mz2[family_ids, family_ids]), tolerance = 1e-10
+    )
+
 
     r_mz1_ordered <- r_mz1[order(rownames(r_mz1)), order(colnames(r_mz1))]
     r_mz2_ordered <- r_mz2[order(rownames(r_mz2)), order(colnames(r_mz2))]
 
     expect_equal(sum(r_mz1_ordered - r_mz2_ordered), 0)
+    expect_equal(r_mz1_ordered, r_mz2_ordered, tolerance = 1e-10)
 
-    expect_equal(length(r_mz1@i), length(r_mz2@i))
-    expect_equal(length(r_mz1@x), length(r_mz2@x))
-    expect_equal(length(r_mz1@p), length(r_mz2@p))
+ expect_s4_class(r_mz1, "sparseMatrix")
+expect_s4_class(r_mz2, "sparseMatrix")
+expect_s4_class(r_mz3, "sparseMatrix")
 
-    expect_equal(length(r_mz1@i), length(r_mz3@i))
-    expect_equal(length(r_mz2@i), length(r_mz3@i))
-
-    expect_equal(length(r_mz1@x), length(r_mz3@x))
-    expect_equal(length(r_mz2@x), length(r_mz3@x))
-
-    expect_equal(length(r_mz1@p), length(r_mz3@p))
-    expect_equal(length(r_mz2@p), length(r_mz3@p))
+for (s in c("i", "x", "p")) {
+  expect_equal(length(methods::slot(r_mz1, s)), length(methods::slot(r_mz2, s)))
+  expect_equal(length(methods::slot(r_mz1, s)), length(methods::slot(r_mz3, s)))
+}
   }
 })
 
@@ -354,7 +379,7 @@ test_that("generation component options are explicit", {
 })
 
 
-test_that("generation alias matches original generation depth", {
+test_that("generation alias matches generation row", {
   data(hazard)
 
   gen_default <- ped2com(
@@ -369,6 +394,7 @@ test_that("generation alias matches original generation depth", {
   )
 
   expect_equal(gen_default, gen_row)
+  expect_equal(ped2gen(hazard, sparse = FALSE), gen_row)
 })
 
 
@@ -436,8 +462,7 @@ test_that("ped2gen defaults", {
 
 # ── Generation depth ──────────────────────────────────────────────────────────
 
-test_that("ped2com  with generation depth produces correct correct generations for hazzard and
-deviantions all make sense", {
+test_that("generation depth places hazard founders in generation 1 and preserves non-founder rows", {
   data(hazard)
   df_hazard <- hazard
   df_hazard$gen_og <- df_hazard$gen
