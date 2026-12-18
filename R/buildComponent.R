@@ -118,11 +118,10 @@ ped2com <- function(ped, component,
     )
   )
 
-  # "generation" is the public/default alias. Keep the original ancestor-depth
-  # behavior as the default for backward compatibility. To change the default
-  # later, only this mapping needs to change.
+  # "generation" is the public/default alias. Change from  the original ancestor-depth
+  # behavior ancestor-depth to the new generation-row behavior, which is more efficient and more consistent with the other components. The original ancestor-depth behavior is still available as "generation depth".
   if (config$component == "generation") {
-    config$component <- "generation depth"
+    config$component <- "generation row"
   }
 
 
