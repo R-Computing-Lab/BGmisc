@@ -262,16 +262,23 @@ test_that("MZ twins coded at relatedness 1 via twinID column", {
 
 # ── MZ twins: complex pedigrees ───────────────────────────────────────────────
 
-test_that("MZ twins coded at relatedness 1 via twinID column (complex pedigree)", {
+# ── MZ twins: complex pedigrees ───────────────────────────────────────────────
+
+local({
   withr::local_seed(1667)
+
+  # ── Construct base pedigree ────────────────────────────────────────────────
+
+  # Simulate a five-generation pedigree with MZ twins in generation 3.
+  # This allows us to introduce inbreeding above and below the twins
+  # while holding the underlying pedigree structure constant.
+
   Ngen <- 5
   kpc <- 4
   sexR <- .50 # sometimes fails above .5
   marR <- 1
 
-  gen_twin <- 3 # max(c(floor(Ngen / 2) - 1, 2))
-
-  # create base pedigree with twins at gen_twin
+  gen_twin <- 3
 
   df_midgen_base <- simulatePedigree(kpc = kpc,
                                      Ngen = Ngen,
@@ -279,34 +286,47 @@ test_that("MZ twins coded at relatedness 1 via twinID column (complex pedigree)"
                                      marR = marR, beta = TRUE) |>
     makeTwins(gen_twin = gen_twin)
 
+  # Identify the MZ twins
   twinIDS <- findMZtwins(df_midgen_base,
                          returnRows = FALSE,
                          returnIDs = TRUE, returnAsList = FALSE
   )
 
+  # Identify the parents of the twins
   moms_of_twins <- df_midgen_base$momID[df_midgen_base$ID %in% c(twinIDS$twin1_id, twinIDS$twin2_id)] %>% unique()
   dads_of_twins <- df_midgen_base$dadID[df_midgen_base$ID %in% c(twinIDS$twin1_id, twinIDS$twin2_id)] %>% unique()
   parents_of_twins <- unique(c(moms_of_twins, dads_of_twins))
 
+  # Identify the grandparents of the twins
   grandmothers_of_twins <- df_midgen_base$momID[df_midgen_base$ID %in% parents_of_twins] %>% unique()
   grandfathers_of_twins <- df_midgen_base$dadID[df_midgen_base$ID %in% parents_of_twins] %>% unique()
   grandfathers_of_twins <- grandfathers_of_twins[!is.na(grandfathers_of_twins)]
   grandmothers_of_twins <- grandmothers_of_twins[!is.na(grandmothers_of_twins)]
   grandparents_of_twins <- unique(c(grandmothers_of_twins, grandfathers_of_twins))
 
+  # Identify the children of the twins
   female_children_of_twins <- df_midgen_base$ID[(df_midgen_base$momID %in% c(twinIDS$twin1_id, twinIDS$twin2_id) | df_midgen_base$dadID %in% c(twinIDS$twin1_id, twinIDS$twin2_id)) & df_midgen_base$sex == "F"] %>% unique()
 
   male_children_of_twins <- df_midgen_base$ID[(df_midgen_base$momID %in% c(twinIDS$twin1_id, twinIDS$twin2_id) | df_midgen_base$dadID %in% c(twinIDS$twin1_id, twinIDS$twin2_id)) & df_midgen_base$sex == "M"] %>% unique()
 
   children_of_twins <- c(male_children_of_twins, female_children_of_twins)
 
-  df_midgen_below <- df_midgen_base |> makeInbreeding(ID_mate1 = male_children_of_twins[1], ID_mate2 = female_children_of_twins[length(female_children_of_twins)])
+  # ── Construct pedigree with inbreeding below the twins ─────────────────────
 
+  # Introduce a mating between two children of the twins.
+  df_midgen_below <- df_midgen_base |>
+    makeInbreeding(ID_mate1 = male_children_of_twins[1],
+                   ID_mate2 = female_children_of_twins[length(female_children_of_twins)])
+
+  # ── Construct pedigree with inbreeding above the twins ─────────────────────
+
+  # Assign the same parents to both parents of the twins.
   df_midgen_above <- df_midgen_base
 
   df_midgen_above$momID[df_midgen_above$ID %in% parents_of_twins] <- grandmothers_of_twins[1]
   df_midgen_above$dadID[df_midgen_above$ID %in% parents_of_twins] <- grandfathers_of_twins[1]
 
+  # Optional visualization for debugging
   if (FALSE) {
     df_midgen_below %>%
       rename(personID = ID) %>%
@@ -316,55 +336,101 @@ test_that("MZ twins coded at relatedness 1 via twinID column (complex pedigree)"
         sex_color_include = FALSE
       ))
   }
-  for (df_midgen in list(df_midgen_base, df_midgen_below, df_midgen_above)) {
+
+  # ── Shared expectations for complex MZ pedigrees ───────────────────────────
+
+  expect_mz_relatedness <- function(df_midgen) {
+
+    # Calculate additive relatedness using both MZ implementations
+    # and a baseline treating twins as ordinary siblings.
+    #
+    # r_mz1: merging
+    # r_mz2: addtwins
+    # r_mz3: MZ adjustment disabled
+
     r_mz1 <- df_midgen |>
       ped2add(mz_method = "merging", mz_twins = TRUE)
+
     r_mz2 <- df_midgen |>
       ped2add(mz_method = "addtwins", mz_twins = TRUE)
 
     r_mz3 <- df_midgen |>
       ped2add(mz_twins = FALSE)
 
-    # which rows are the twins
+    # Identify the twins and their immediate children
     twin_rows <- which(!is.na(df_midgen$twinID))
     child_rows <- which(df_midgen$momID %in% df_midgen$ID[twin_rows] | df_midgen$dadID %in% df_midgen$ID[twin_rows])
 
     family_rows <- unique(c(twin_rows, child_rows))
+    family_ids <- as.character(df_midgen$ID[family_rows])
 
+    # ── Immediate family relatedness: indexed by row ─────────────────────────
 
-    # indexed by row
-    expect_equal(sum(as.matrix(r_mz1[family_rows, family_rows]) - as.matrix(r_mz2[family_rows, family_rows])), 0)
+    # Both MZ methods should produce equivalent family relatedness.
+    expect_equal(as.matrix(r_mz1[family_rows, family_rows]),
+                 as.matrix(r_mz2[family_rows, family_rows]), tolerance = 1e-10,
+                 info = "Family relatedness differs between MZ methods by row")
 
+    # Accounting for MZ twins should increase aggregate family relatedness.
     expect_gt(sum(as.matrix(r_mz1[family_rows, family_rows])), sum(as.matrix(r_mz3[family_rows, family_rows])))
 
     expect_gt(sum(as.matrix(r_mz2[family_rows, family_rows])), sum(as.matrix(r_mz3[family_rows, family_rows])))
 
-    # indexed by id
-    family_ids <- as.character(df_midgen$ID[unique(c(twin_rows, child_rows))])
-    expect_equal(sum(as.matrix(r_mz1[family_ids, family_ids]) - as.matrix(r_mz2[family_ids, family_ids])), 0)
+    # ── Immediate family relatedness: indexed by ID ──────────────────────────
+
+    # Verify the same relationships using individual IDs.
+    expect_equal(as.matrix(r_mz1[family_ids, family_ids]),
+                 as.matrix(r_mz2[family_ids, family_ids]), tolerance = 1e-10,
+                 info = "Family relatedness differs between MZ methods by ID")
+
     expect_gt(sum(as.matrix(r_mz1[family_ids, family_ids])), sum(as.matrix(r_mz3[family_ids, family_ids])))
+
     expect_gt(sum(as.matrix(r_mz2[family_ids, family_ids])), sum(as.matrix(r_mz3[family_ids, family_ids])))
 
-    expect_equal(as.matrix(r_mz1[family_ids, family_ids]),
-                 as.matrix(r_mz2[family_ids, family_ids]), tolerance = 1e-10
-    )
+    # ── Full pedigree relatedness ────────────────────────────────────────────
 
-
+    # Align individuals by ID before comparing the complete matrices.
     r_mz1_ordered <- r_mz1[order(rownames(r_mz1)), order(colnames(r_mz1))]
     r_mz2_ordered <- r_mz2[order(rownames(r_mz2)), order(colnames(r_mz2))]
 
-    expect_equal(sum(r_mz1_ordered - r_mz2_ordered), 0)
-    expect_equal(r_mz1_ordered, r_mz2_ordered, tolerance = 1e-10)
+    expect_equal(r_mz1_ordered, r_mz2_ordered, tolerance = 1e-10,
+                 info = "Full pedigree relatedness differs between MZ methods")
 
- expect_s4_class(r_mz1, "sparseMatrix")
-expect_s4_class(r_mz2, "sparseMatrix")
-expect_s4_class(r_mz3, "sparseMatrix")
+    # ── Sparse matrix classes ────────────────────────────────────────────────
 
-for (s in c("i", "x", "p")) {
-  expect_equal(length(methods::slot(r_mz1, s)), length(methods::slot(r_mz2, s)))
-  expect_equal(length(methods::slot(r_mz1, s)), length(methods::slot(r_mz3, s)))
-}
+    # All three calculations should return sparse matrices.
+    expect_s4_class(r_mz1, "sparseMatrix")
+    expect_s4_class(r_mz2, "sparseMatrix")
+    expect_s4_class(r_mz3, "sparseMatrix")
+
+    # ── Sparse matrix storage ────────────────────────────────────────────────
+
+    # Compare the lengths of the sparse matrix storage slots.
+    # i: row indices
+    # x: stored numerical values
+    # p: column pointers
+
+    for (s in c("i", "x", "p")) {
+      expect_equal(length(methods::slot(r_mz1, s)), length(methods::slot(r_mz2, s)),
+                   info = paste("Merging vs addtwins: slot", s))
+      expect_equal(length(methods::slot(r_mz1, s)), length(methods::slot(r_mz3, s)),
+                   info = paste("Merging vs no MZ adjustment: slot", s))
+    }
   }
+
+  # ── Complex pedigree tests ─────────────────────────────────────────────────
+
+  test_that("MZ methods agree in a multigenerational pedigree", {
+    expect_mz_relatedness(df_midgen_base)
+  })
+
+  test_that("MZ methods agree with inbreeding below the twins", {
+    expect_mz_relatedness(df_midgen_below)
+  })
+
+  test_that("MZ methods agree with inbreeding above the twins", {
+    expect_mz_relatedness(df_midgen_above)
+  })
 })
 
 
