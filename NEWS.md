@@ -7,12 +7,16 @@
 * Added optional way to reduce file size when the pedigrees share matrices.
 * CRAN transition to tidygedcom for several gedcom file handlers as well as royal92 data
 * Add sparse matrix support for generation distance calculations
-* Added alternative generation counter based on row
-* `ped2com()` gains an explicit `"generation depth"` component, the original ancestor-depth count. `"generation"` remains an alias for `"generation depth"`, so existing results are unchanged.
+* **Changed default:** `ped2gen(ped)` and `ped2com(ped, component = "generation")` now use `"generation row"`. A founder whose earliest child is in row 3 can therefore be assigned to row 2. To reproduce the previous calculation, use `ped2com(ped, component = "generation depth")`, which starts all founders at 1.
+* This change can also affect `getGenDist()`, `ped2genDist()` and `ped2genDistFocal()` when `method = "rank"`, because they use `ped2gen()` to assign generations.
 * `"generation row"` now handles pedigrees where parent-child paths imply different generations for the same person (e.g., unions across generations). It warns instead of erroring, keeps every child below each of their parents, and places founders and married-in spouses just above their highest child, so results no longer depend on row order.
 * Moved `stringr` from Imports to Suggests.
 * `com2links()` can now attach person-level pedigree variables to each kinship link as `<var>_k1` / `<var>_k2` columns, via `ped` with `famID`, `momID`, `dadID`, `matID`, `patID`, and `extra_vars`, and generation via `gen_vector` (the output of `ped2gen()`, matched by ID). Variables are attached once per write batch, so the per-column loop is unchanged.
 * Renamed `com2links()` arguments for consistency with the `ped2*()` wrappers: `ad_ped_matrix` -> `add_matrix`, `mit_ped_matrix`/`mt_ped_matrix` -> `mit_matrix`, `cn_ped_matrix` -> `cn_matrix`, `writetodisk` -> `write_to_disk`, and `include_all_links_1ped` -> `include_all_links`. The old names still work but are deprecated and give a warning. Output column names (`addRel`, `mitRel`, `cnuRel`) are unchanged.
+* The `ped2com()` help now compares row placement and depth in a worked example. The `ped2gen()` help explains how to look up each person’s generation by ID in the named vector it returns.
+* New `com2links()` examples show how to supply generations through `gen_vector` or a `gen` column in `ped` via `extra_vars`. Choose one source. The resulting `gen_k1` and `gen_k2` columns correspond to `ID1` and `ID2`, respectively.
+* The validation vignette now shows how to identify a person listed as their own parent, restore the original parent ID and verify the correction with `checkIDs()`.
+* The ASOIAF vignette now connects additive, mitochondrial and common nuclear matrices to `addRel`, `mitRel` and `cnuRel`. It explains the matrix settings, how symmetric pairs are handled and how to exclude self-pairs.
 
 ## BGmisc 1.9.0
 * Added `addParentalChain()` and `addParentalFlag()` for tracing parental lineages. These functions support general parental-chain construction and convenient maternal and paternal lineage workflows. `addParentalFlag()` adds a binary indicator for whether each individual belongs to a specified parental chain, which can be useful for filtering, grouping, and lineage-specific summaries.
