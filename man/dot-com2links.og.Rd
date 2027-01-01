@@ -34,6 +34,8 @@
 \item{outcome_name}{Character string representing the outcome name (used in file naming).}
 
 \item{...}{Additional arguments to be passed to \code{\link{com2links}}}
+
+\item{writetodisk}{Logical. If TRUE, writes the related pairs to disk; if FALSE, returns a data frame.}
 }
 \description{
 This legacy function converts pedigree matrices into a related pairs file.

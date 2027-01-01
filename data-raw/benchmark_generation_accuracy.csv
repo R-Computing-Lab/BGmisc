@@ -1,0 +1,17 @@
+"size","N","component","sparse","prop_exact","mean_abs_diff","max_abs_diff","n_missing"
+"small",106,"generation row",TRUE,1,0,0,0
+"small",106,"generation depth",TRUE,1,0,0,0
+"small",106,"generation row",FALSE,1,0,0,0
+"small",106,"generation depth",FALSE,1,0,0,0
+"medium",2130,"generation row",TRUE,1,0,0,0
+"medium",2130,"generation depth",TRUE,1,0,0,0
+"medium",2130,"generation row",FALSE,1,0,0,0
+"medium",2130,"generation depth",FALSE,1,0,0,0
+"large",17060,"generation row",TRUE,1,0,0,0
+"large",17060,"generation depth",TRUE,1,0,0,0
+"large",17060,"generation row",FALSE,1,0,0,0
+"large",17060,"generation depth",FALSE,1,0,0,0
+"deep",3068,"generation row",TRUE,1,0,0,0
+"deep",3068,"generation depth",TRUE,1,0,0,0
+"deep",3068,"generation row",FALSE,1,0,0,0
+"deep",3068,"generation depth",FALSE,1,0,0,0

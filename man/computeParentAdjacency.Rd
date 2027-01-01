@@ -27,7 +27,7 @@ computeParentAdjacency(
 \arguments{
 \item{ped}{a pedigree dataset.  Needs ID, momID, and dadID columns}
 
-\item{component}{character.  Which component of the pedigree to return.  See Details.}
+\item{component}{character. Which component of the pedigree to return. For generations, \code{"generation"} is an alias for \code{"generation row"}. See Details for how this differs from \code{"generation depth"}.}
 
 \item{adjacency_method}{character. The method to use for computing the adjacency matrix.  Options are "loop", "indexed", direct or beta}
 
@@ -64,4 +64,13 @@ Compute Parent Adjacency Matrix with Multiple Approaches
 }
 \details{
 The algorithms and methodologies used in this function are further discussed and exemplified in the vignette titled "examplePedigreeFunctions". For more advanced scenarios and detailed explanations, consult this vignette.
+
+Generation components return one value per person. Use \code{"generation row"}
+to arrange people in pedigree rows. A founder with children is placed one
+row above their earliest child. If paths disagree about row placement,
+the function warns and still places children below their parents.
+
+Use \code{"generation depth"} to count from founders. Each founder starts
+at 1, and each additional step along the longest ancestral path adds 1.
+Choose this component explicitly to reproduce the earlier depth calculation.
 }

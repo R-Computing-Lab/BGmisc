@@ -1,0 +1,17 @@
+"size","N","component","sparse","ms"
+"small",106,"generation depth",FALSE,4.0535
+"small",106,"generation depth",TRUE,4.1136
+"small",106,"generation row",FALSE,2.6505
+"small",106,"generation row",TRUE,2.5718
+"medium",2130,"generation depth",FALSE,12.31545
+"medium",2130,"generation depth",TRUE,12.42955
+"medium",2130,"generation row",FALSE,32.77245
+"medium",2130,"generation row",TRUE,32.4579
+"large",17060,"generation depth",FALSE,74.86515
+"large",17060,"generation depth",TRUE,77.6816
+"large",17060,"generation row",FALSE,264.67965
+"large",17060,"generation row",TRUE,257.5922
+"deep",3068,"generation depth",FALSE,25.39785
+"deep",3068,"generation depth",TRUE,22.2767
+"deep",3068,"generation row",FALSE,50.07225
+"deep",3068,"generation row",TRUE,51.0163

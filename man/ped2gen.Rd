@@ -2,7 +2,7 @@
 % Please edit documentation in R/buildComponentWrappers.R
 \name{ped2gen}
 \alias{ped2gen}
-\title{Take a pedigree and turn it into a generation relatedness matrix. It computes the rank of the generation matrix, which is the number of generations separating two individuals}
+\title{Assign a generation row to each person in a pedigree}
 \usage{
 ped2gen(
   ped,
@@ -65,9 +65,21 @@ ped2gen(
 
 \item{...}{additional arguments to be passed to \code{\link{ped2com}}}
 }
+\value{
+A numeric vector of generation rows named by individual ID. Use \code{rows[as.character(id)]} to look up a person in the returned vector \code{rows}.
+}
 \description{
-Take a pedigree and turn it into a generation relatedness matrix. It computes the rank of the generation matrix, which is the number of generations separating two individuals
+This wrapper calls \code{ped2com(ped, component = "generation")} to place individuals in pedigree rows.
 }
 \details{
 The algorithms and methodologies used in this function are further discussed and exemplified in the vignette titled "examplePedigreeFunctions". For more advanced scenarios and detailed explanations, consult this vignette.
+
+Generation components return one value per person. Use \code{"generation row"}
+to arrange people in pedigree rows. A founder with children is placed one
+row above their earliest child. If paths disagree about row placement,
+the function warns and still places children below their parents.
+
+Use \code{"generation depth"} to count from founders. Each founder starts
+at 1, and each additional step along the longest ancestral path adds 1.
+Choose this component explicitly to reproduce the earlier depth calculation.
 }

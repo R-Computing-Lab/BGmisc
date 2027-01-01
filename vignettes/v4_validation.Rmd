@@ -147,6 +147,7 @@ Sometimes, an individual's parents' IDs may be incorrectly listed as their own I
 
 df_within <- ped2fam(potter, famID = "newFamID", personID = "personID")
 
+original_mom <- df_within$momID
 df_within$momID[df_within$name == "Vernon Dursley"] <- df_within$personID[df_within$name == "Vernon Dursley"]
 
 # Check for within-row duplicates
@@ -156,15 +157,23 @@ print(result)
 
 In this example, we have created a within-row duplicate by setting the momID of Vernon Dursley to his own ID. The `checkIDs` function correctly identifies that this error is present.
 
-To repair within-row duplicates, you will be able to set the repair argument to `TRUE`, eventually. This feature is currently under development and will be available in future versions of the package. In the meantime, you can manually inspect and then correct these errors in your dataset.
+The IDs in `result$is_own_mother_ids` identify the people whose records need inspection. Matching on `momID` alone could also select their children. Check that the two fields agree on the same row.
 
 ```{r}
-# Find the problematic entry
-
-df_within[df_within$momID %in% result$is_own_mother_ids, ]
+affected <- with(df_within, personID %in% result$is_own_mother_ids &
+  !is.na(momID) & personID == momID)
+df_within[affected, c("name", "personID", "momID")]
 ```
 
-There are several ways to correct this issue, depending on the specifics of your dataset. In this case, you could correct the momID for Vernon Dursley to the correct value, resolving the within-row duplicate, likely by assuming that his sister Marjorie shares the same mother.
+We introduced this error ourselves, so we can restore the original value and check the affected records again. With real data, verify the parent ID against the source record. If the parent is unknown, record that uncertainty with `NA`.
+
+```{r}
+corrected <- df_within
+corrected$momID[affected] <- original_mom[affected]
+recheck <- checkIDs(corrected, repair = FALSE)
+stopifnot(any(affected),
+          !any(corrected$personID[affected] %in% recheck$is_own_mother_ids))
+```
 
 # Identifying and Repairing Sex Coding Issues
 

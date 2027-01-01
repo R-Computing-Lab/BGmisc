@@ -24,7 +24,7 @@
 \arguments{
 \item{ped}{a pedigree dataset.  Needs ID, momID, and dadID columns}
 
-\item{component}{character.  Which component of the pedigree to return.  See Details.}
+\item{component}{character. Which component of the pedigree to return. For generations, \code{"generation"} is an alias for \code{"generation row"}. See Details for how this differs from \code{"generation depth"}.}
 
 \item{saveable}{logical. If TRUE, save the intermediate results to disk}
 
