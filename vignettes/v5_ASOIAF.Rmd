@@ -58,6 +58,12 @@ We compute three sparse matrices. Each uses the same individuals as row and colu
 
 For example, a paternal aunt and nephew can share additive genetic ancestry even when their maternal lines differ. We can check both relationships in the same row of the pair table below.
 
+The three calls below share several settings.
+
+- With `isChild_method = "partialparent"`, a person with one known parent can still contribute a recorded parent-child link.
+- `adjacency_method` controls how the pedigree links are assembled. Here we use `"direct"` for additive and mitochondrial relationships and `"indexed"` for the common nuclear component, which groups siblings by their parents.
+- `sparse = TRUE` saves space by avoiding storage of most zero entries. We convert the matrices to dense form with `as.matrix()` only for the plots below.
+
 ```{r}
 add <- ped2com(df_got,
   isChild_method = "partialparent",
@@ -127,7 +133,7 @@ par(mfrow = c(1, 1))
 
 ## Convert to Pairwise Format
 
-Use `com2links()` to put the three measures side by side. Setting `write_to_disk = FALSE` returns the table in memory. Set `drop_upper_triangular = TRUE` to keep one entry per dyad, since the matrices are symmetric. The function can return the entire matrix or just the lower triangular, which is often sufficient for our purposes.  
+Use `com2links()` to put the three measures side by side. Setting `write_to_disk = FALSE` returns the table in memory. Set `drop_upper_triangular = TRUE` to keep one entry per dyad, since the matrices are symmetric. With `drop_upper_triangular = FALSE`, we can retain both orientations of a pair. Keeping one triangle is often sufficient for our purposes. With three sparse matrices, the table includes pairs stored in at least one matrix. Turning off triangular filtering does not generate every possible pair.  
 
 ```{r}
 df_links <- com2links(
@@ -140,6 +146,8 @@ df_links <- com2links(
 head(df_links)
 ```
 
+
+The triangular filter keeps self-pairs (`ID1 == ID2`). To restrict the table to distinct individuals, uncomment both the pipe and the `filter(ID1 != ID2)` line above.
 
 A character can appear in either ID column. To find a particular pair, check both columns for each character.
 
