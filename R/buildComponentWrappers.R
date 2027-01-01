@@ -135,7 +135,10 @@ ped2cn <- function(ped, max_gen = 25, sparse = TRUE, verbose = FALSE,
     ...
   )
 }
-#' Take a pedigree and turn it into a generation relatedness matrix. It computes the rank of the generation matrix, which is the number of generations separating two individuals
+#' Assign a generation row to each person in a pedigree
+#'
+#' This wrapper calls \code{ped2com(ped, component = "generation")} to place individuals in pedigree rows.
+#' @return A numeric vector of generation rows named by individual ID. Use \code{rows[as.character(id)]} to look up a person in the returned vector \code{rows}.
 #' @inheritParams ped2com
 #' @inherit ped2com details
 #' @export
