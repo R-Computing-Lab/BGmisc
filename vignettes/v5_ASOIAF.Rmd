@@ -127,7 +127,7 @@ par(mfrow = c(1, 1))
 
 ## Convert to Pairwise Format
 
-Use `com2links()` to put the three measures side by side. Setting `write_to_disk = FALSE` returns the table in memory. Set `drop_upper_triangular = TRUE` to keep one orientation of each pair, then remove self-pairs explicitly.
+Use `com2links()` to put the three measures side by side. Setting `write_to_disk = FALSE` returns the table in memory. Set `drop_upper_triangular = TRUE` to keep one entry per dyad, since the matrices are symmetric. The function can return the entire matrix or just the lower triangular, which is often sufficient for our purposes.  
 
 ```{r}
 df_links <- com2links(
@@ -139,6 +139,7 @@ df_links <- com2links(
 
 head(df_links)
 ```
+
 
 A character can appear in either ID column. To find a particular pair, check both columns for each character.
 
