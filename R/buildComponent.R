@@ -1,6 +1,6 @@
 #' Take a pedigree and turn it into a relatedness matrix
 #' @param ped a pedigree dataset.  Needs ID, momID, and dadID columns
-#' @param component character. Which component of the pedigree to return. For generation calculations, \code{"generation"} is the default alias (currently \code{"generation depth"}); use \code{"generation row"} or \code{"generation depth"} to select an implementation explicitly. See Details.
+#' @param component character. Which component of the pedigree to return. For generations, \code{"generation"} is an alias for \code{"generation row"}. See Details for how this differs from \code{"generation depth"}.
 #' @param max_gen the maximum number of iterations that the adjacency matrix is multiplied to get the relatedness matrix. `Inf` uses as many iterations as there are in the data. Defaults to 25.
 #' @param sparse logical.  If TRUE, use and return sparse matrices from Matrix package
 #' @param verbose logical.  If TRUE, print progress through stages of algorithm
@@ -29,6 +29,27 @@
 #' @param beta logical. Used for benchmarking
 #' @param ... additional arguments to be passed to \code{\link{ped2com}}
 #' @details The algorithms and methodologies used in this function are further discussed and exemplified in the vignette titled "examplePedigreeFunctions". For more advanced scenarios and detailed explanations, consult this vignette.
+#'
+#' Generation components return one value per person. Use \code{"generation row"}
+#' to arrange people in pedigree rows. A founder with children is placed one
+#' row above their earliest child. If paths disagree about row placement,
+#' the function warns and still places children below their parents.
+#'
+#' Use \code{"generation depth"} to count from founders. Each founder starts
+#' at 1, and each additional step along the longest ancestral path adds 1.
+#' Choose this component explicitly to reproduce the earlier depth calculation.
+#'
+#' @examples
+#' # Person 4 has no recorded parents and has a child with person 3.
+#' ped <- data.frame(
+#'   ID = 1:5,
+#'   momID = c(NA, NA, 2, NA, 3),
+#'   dadID = c(NA, NA, 1, NA, 4)
+#' )
+#' rows <- ped2com(ped, component = "generation")
+#' depth <- ped2com(ped, component = "generation depth")
+#' # Person 4 is in row 2 with person 3, but has founder depth 1.
+#' data.frame(ID = ped$ID, row = unname(rows), depth = unname(depth))
 #' @export
 #'
 ped2com <- function(ped, component,
