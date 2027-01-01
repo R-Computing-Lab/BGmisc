@@ -99,7 +99,6 @@ gen_row_by_person <- function(ped) {
 }
 
 
-
 # ── Internal helpers  check──────────────────────────────────────────────────────────
 
 test_that(".assignParentValue works", {
@@ -282,16 +281,18 @@ local({
 
   gen_twin <- 3
 
-  df_midgen_base <- simulatePedigree(kpc = kpc,
-                                     Ngen = Ngen,
-                                     sexR = sexR,
-                                     marR = marR, beta = TRUE) |>
+  df_midgen_base <- simulatePedigree(
+    kpc = kpc,
+    Ngen = Ngen,
+    sexR = sexR,
+    marR = marR, beta = TRUE
+  ) |>
     makeTwins(gen_twin = gen_twin)
 
   # Identify the MZ twins
   twinIDS <- findMZtwins(df_midgen_base,
-                         returnRows = FALSE,
-                         returnIDs = TRUE, returnAsList = FALSE
+    returnRows = FALSE,
+    returnIDs = TRUE, returnAsList = FALSE
   )
 
   # Identify the parents of the twins
@@ -317,8 +318,10 @@ local({
 
   # Introduce a mating between two children of the twins.
   df_midgen_below <- df_midgen_base |>
-    makeInbreeding(ID_mate1 = male_children_of_twins[1],
-                   ID_mate2 = female_children_of_twins[length(female_children_of_twins)])
+    makeInbreeding(
+      ID_mate1 = male_children_of_twins[1],
+      ID_mate2 = female_children_of_twins[length(female_children_of_twins)]
+    )
 
   # ── Construct pedigree with inbreeding above the twins ─────────────────────
 
@@ -342,7 +345,6 @@ local({
   # ── Shared expectations for complex MZ pedigrees ───────────────────────────
 
   expect_mz_relatedness <- function(df_midgen) {
-
     # Calculate additive relatedness using both MZ implementations
     # and a baseline treating twins as ordinary siblings.
     #
@@ -370,8 +372,10 @@ local({
 
     # Both MZ methods should produce equivalent family relatedness.
     expect_equal(as.matrix(r_mz1[family_rows, family_rows]),
-                 as.matrix(r_mz2[family_rows, family_rows]), tolerance = 1e-10,
-                 info = "Family relatedness differs between MZ methods by row")
+      as.matrix(r_mz2[family_rows, family_rows]),
+      tolerance = 1e-10,
+      info = "Family relatedness differs between MZ methods by row"
+    )
 
     # Accounting for MZ twins should increase aggregate family relatedness.
     expect_gt(sum(as.matrix(r_mz1[family_rows, family_rows])), sum(as.matrix(r_mz3[family_rows, family_rows])))
@@ -382,8 +386,10 @@ local({
 
     # Verify the same relationships using individual IDs.
     expect_equal(as.matrix(r_mz1[family_ids, family_ids]),
-                 as.matrix(r_mz2[family_ids, family_ids]), tolerance = 1e-10,
-                 info = "Family relatedness differs between MZ methods by ID")
+      as.matrix(r_mz2[family_ids, family_ids]),
+      tolerance = 1e-10,
+      info = "Family relatedness differs between MZ methods by ID"
+    )
 
     expect_gt(sum(as.matrix(r_mz1[family_ids, family_ids])), sum(as.matrix(r_mz3[family_ids, family_ids])))
 
@@ -395,8 +401,10 @@ local({
     r_mz1_ordered <- r_mz1[order(rownames(r_mz1)), order(colnames(r_mz1))]
     r_mz2_ordered <- r_mz2[order(rownames(r_mz2)), order(colnames(r_mz2))]
 
-    expect_equal(r_mz1_ordered, r_mz2_ordered, tolerance = 1e-10,
-                 info = "Full pedigree relatedness differs between MZ methods")
+    expect_equal(r_mz1_ordered, r_mz2_ordered,
+      tolerance = 1e-10,
+      info = "Full pedigree relatedness differs between MZ methods"
+    )
 
     # ── Sparse matrix classes ────────────────────────────────────────────────
 
@@ -414,9 +422,11 @@ local({
 
     for (s in c("i", "x", "p")) {
       expect_equal(length(methods::slot(r_mz1, s)), length(methods::slot(r_mz2, s)),
-                   info = paste("Merging vs addtwins: slot", s))
+        info = paste("Merging vs addtwins: slot", s)
+      )
       expect_equal(length(methods::slot(r_mz1, s)), length(methods::slot(r_mz3, s)),
-                   info = paste("Merging vs no MZ adjustment: slot", s))
+        info = paste("Merging vs no MZ adjustment: slot", s)
+      )
     }
   }
 
@@ -566,7 +576,6 @@ local({
 })
 
 
-
 # ── Generation row ────────────────────────────────────────────────────────────
 
 test_that("generation row returns pedigree row generations for hazard", {
@@ -704,7 +713,7 @@ test_that("generation row places the inbred line by its longest path", {
 
 test_that("generation row result does not depend on row order when rows conflict", {
   forward <- gen_row_quiet(uncle_niece_ped)
-  reversed <- gen_row_quiet(uncle_niece_ped[nrow(uncle_niece_ped):1, ])
+  reversed <- gen_row_quiet(uncle_niece_ped[rev(seq_len(nrow(uncle_niece_ped))), ])
   expect_equal(reversed, forward)
 })
 
@@ -784,8 +793,8 @@ local({
 test_that("keep_ids = NULL returns full pedigree matrix", {
   data(hazard)
   r_full <- ped2com(hazard,
-                    component = "additive", sparse = FALSE,
-                    keep_ids = NULL
+    component = "additive", sparse = FALSE,
+    keep_ids = NULL
   )
   expect_equal(nrow(r_full), nrow(hazard))
 })
@@ -810,12 +819,12 @@ test_that("Dense keep_ids preserves requested order and hazard coefficients", {
   keep <- as.character(hazard$ID[5:10])
 
   r_full <- ped2com(hazard,
-                    component = "additive", sparse = FALSE,
-                    keep_ids = NULL
+    component = "additive", sparse = FALSE,
+    keep_ids = NULL
   )
   r_sub <- ped2com(hazard,
-                   component = "additive", sparse = FALSE,
-                   keep_ids = keep
+    component = "additive", sparse = FALSE,
+    keep_ids = keep
   )
   expect_subset(r_sub, r_full, keep, sparse = FALSE)
 })
@@ -825,12 +834,12 @@ test_that("Sparse keep_ids preserves requested order and hazard coefficients", {
   keep <- as.character(hazard$ID[5:10])
 
   r_full <- ped2com(hazard,
-                    component = "additive", sparse = TRUE,
-                    keep_ids = NULL
+    component = "additive", sparse = TRUE,
+    keep_ids = NULL
   )
   r_sub <- ped2com(hazard,
-                   component = "additive", sparse = TRUE,
-                   keep_ids = keep
+    component = "additive", sparse = TRUE,
+    keep_ids = keep
   )
   expect_subset(r_sub, r_full, keep, sparse = TRUE)
 })
@@ -842,8 +851,8 @@ test_that("keep_ids with unknown IDs warns and drops missing entries", {
 
   expect_warning(
     r_sub <- ped2com(hazard,
-                     component = "additive", sparse = FALSE,
-                     keep_ids = keep
+      component = "additive", sparse = FALSE,
+      keep_ids = keep
     ),
     "keep_ids not found"
   )
@@ -857,13 +866,13 @@ test_that("keep_ids subset produces correct relatedness values across inbreeding
   withr::local_seed(2024)
 
   r_full_nosparse <- ped2com(inbreeding,
-                             component = "additive", sparse = FALSE,
-                             keep_ids = NULL
+    component = "additive", sparse = FALSE,
+    keep_ids = NULL
   )
 
   r_full_sparse <- ped2com(inbreeding,
-                           component = "additive", sparse = TRUE,
-                           keep_ids = NULL
+    component = "additive", sparse = TRUE,
+    keep_ids = NULL
   )
   # Use the same six people for both storage formats in each family.
   expect_equal(as.matrix(r_full_sparse), as.matrix(r_full_nosparse), tolerance = 1e-10)
@@ -885,9 +894,9 @@ test_that("keep_ids subset produces correct relatedness values across ASOIAF fam
   df <- ASOIAF |> dplyr::rename(ID = id)
 
   r_full_sparse <- ped2com(df,
-                           component = "additive", sparse = TRUE,
-                           keep_ids = NULL,
-                           mz_twins = FALSE
+    component = "additive", sparse = TRUE,
+    keep_ids = NULL,
+    mz_twins = FALSE
   )
   for (i in unique(df$famID)) {
     n_rows <- sum(df$famID == i)
@@ -915,9 +924,9 @@ local({
     data(hazard)
     save_path <- withr::local_tempdir()
     r_fresh <- ped2com(hazard,
-                       component = "additive", sparse = FALSE,
-                       saveable = TRUE, resume = FALSE,
-                       save_rate_gen = 1, save_path = save_path
+      component = "additive", sparse = FALSE,
+      saveable = TRUE, resume = FALSE,
+      save_rate_gen = 1, save_path = save_path
     )
 
     paths <- file.path(save_path, remove_files)
@@ -926,9 +935,9 @@ local({
     expect_true(file.exists(file.path(save_path, "ram_checkpoint.rds")))
 
     r_resumed <- ped2com(hazard,
-                         component = "additive", sparse = FALSE,
-                         saveable = FALSE, resume = TRUE,
-                         save_path = save_path
+      component = "additive", sparse = FALSE,
+      saveable = FALSE, resume = TRUE,
+      save_path = save_path
     )
     if (is.null(tolerance)) {
       expect_equal(r_fresh, r_resumed)
