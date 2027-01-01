@@ -44,13 +44,29 @@ The simulation output is a `data.frame` with `r length(df_ped$ID)` rows and `r l
 df_ped[21, ]
 ```
 
-The columns represents the individual's family ID, the individual's personal ID, the generation the individual is in, the IDs of their father and mother, the ID of their spouse, and the biological sex of the individual, respectively.
+The columns represent the individual's family ID, the individual's personal ID, the generation the individual is in, the IDs of their father and mother, the ID of their spouse, and the biological sex of the individual, respectively.
 
 ## Summarizing Pedigrees
 
 ```{r}
 summarizeFamilies(df_ped, famID = "fam")$family_summary
 ```
+
+## Assigning generations from parent IDs
+
+The simulation records a generation for each person. When you only have IDs and parent links, you can reconstruct pedigree rows with `ped2gen()`. The result is a named vector, so use character IDs to look up each person's row even if you have reordered the data.
+
+```{r}
+parents <- df_ped[, c("ID", "momID", "dadID")]
+rows <- ped2gen(parents)
+parents$row <- unname(rows[as.character(parents$ID)])
+head(parents)
+table(parents$row)
+```
+
+For plotting, a founder who joins the family later can appear one row above their earliest child. For example, if that child is in row 3, the founder appears in row 2. To assign every founder a starting depth of 1 instead, use `ped2com(parents, component = "generation depth")`.
+
+If different paths imply conflicting rows, the row method warns and still places children below their parents. A row difference alone cannot tell you how closely two people are related.
 
 ## Plotting Pedigree
 
