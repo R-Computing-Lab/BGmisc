@@ -134,8 +134,8 @@ df_links <- com2links(
   write_to_disk = FALSE,
   add_matrix = add, cn_matrix = cn, mit_matrix = mt,
   drop_upper_triangular = TRUE
-) %>%
-  filter(ID1 != ID2)
+) #%>%
+#  filter(ID1 != ID2)
 
 head(df_links)
 ```
