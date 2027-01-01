@@ -122,3 +122,25 @@ This function processes one or more sparse relationship components (additive, mi
 and common nuclear) and converts them into kinship link pairs. The resulting related pairs are
 either returned as a data frame or written to disk in CSV format.
 }
+\details{
+Use only one source for \code{gen}. With \code{gen_vector}, keep the ID
+names even if you reorder the vector. Missing IDs trigger a warning and
+receive \code{NA}. The columns \code{gen_k1} and \code{gen_k2} correspond
+to \code{ID1} and \code{ID2}, respectively.
+}
+\examples{
+data(hazard)
+add <- ped2add(hazard, sparse = TRUE)
+gen <- ped2gen(hazard)
+links <- com2links(
+  add_matrix = add, gen_vector = gen, write_to_disk = FALSE
+)
+head(links[, c("ID1", "ID2", "gen_k1", "gen_k2")])
+
+# Alternatively, attach a column already present in the pedigree.
+ped <- hazard
+ped$gen <- unname(gen[as.character(ped$ID)])
+links_from_ped <- com2links(
+  add_matrix = add, ped = ped, extra_vars = "gen", write_to_disk = FALSE
+)
+}
