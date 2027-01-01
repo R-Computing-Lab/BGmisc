@@ -11,7 +11,7 @@ vignette: >
 
 Just how closely related are Jon Snow and Daenerys Targaryen? According to the lore of *A Song of Ice and Fire*, Daenerys is Jon's paternal aunt. This would suggest a theoretical genetic relatedness of 0.25, assuming a simple pedigree and no inbreeding. But with tangled ancestries and potentially missing information, how confident can we be in that estimate?
 
-In this vignette, we use the `BGmisc` package to reconstruct the *ASOIAF* pedigree from the `ggpedigree` package, handle incomplete parentage data, and compute additive genetic and common nuclear relatedness. We'll focus on Jon and Daenerys as a case study, but the methods generalize to any characters in the provided dataset.
+In this vignette, we use the `BGmisc` package to reconstruct the *ASOIAF* pedigree from the `ggpedigree` package, handle incomplete parentage data, and compute additive genetic, mitochondrial, and common nuclear relatedness. We'll focus on Jon and Daenerys as a case study, but the methods generalize to any characters in the provided dataset.
 
 ## Load Packages and Data
 
@@ -34,7 +34,7 @@ head(ASOIAF)
 
 ## Prepare and Validate Sex Codes
 
-Many pedigree-based algorithms rely on  biological sex for downstream calculationss and visualization. We use `checkSex()` to inspect the sex variable, repairing inconsistencies programmatically.
+Many pedigree-based algorithms rely on  biological sex for downstream calculations and visualization. We use `checkSex()` to inspect the sex variable, repairing inconsistencies programmatically.
 
 
 ```{r}
@@ -48,22 +48,15 @@ df_got <- checkSex(ASOIAF,
 
 ## Compute Relatedness Matrices
 
-With validated pedigree data, we can now compute two distinct relationship matrices:
+We compute three sparse matrices. Each uses the same individuals as row and column labels.
 
-- Additive genetic relatedness (add): Proportion of shared additive genetic variance between individuals.
+| Matrix | Function | Column in the pair table | Interpretation |
+|---|---|---|---|
+| `add` | `ped2com()` | `addRel` | Additive genetic relatedness across all recorded ancestral paths |
+| `mt` | `ped2com()` | `mitRel` | Whether the pair shares a recorded maternal lineage |
+| `cn` | `ped2cn()` | `cnuRel` | Shared nuclear family membership based on recorded parents |
 
-- Common nuclear relatedness (cn): Indicates shared full-sibling (nuclear family) environments.
-
-These are derived using `ped2add`() and `ped2cn`(), respectively. Both functions rely on internal graph traversal and adjacency structures. In this case:
-
-- We specify isChild_method = "partialparent" to allow inclusion of dyads where one parent is unknown.
-
-- We choose adjacency_method = "direct" for the additive matrix to optimize for computational speed.
-
-- For the common nuclear matrix, we use adjacency_method = "indexed", which is slower but necessary for resolving sibling-group structures.
-
-- We set `sparse = TRUE` to return compressed sparse matrices rather than full (dense) formats.
-
+For example, a paternal aunt and nephew can share additive genetic ancestry even when their maternal lines differ. We can check both relationships in the same row of the pair table below.
 
 ```{r}
 add <- ped2com(df_got,
@@ -134,18 +127,21 @@ par(mfrow = c(1, 1))
 
 ## Convert to Pairwise Format
 
-For interpretability, we convert these square matrices into long-format tables using `com2links()`. This function returns a dataframe where each row represents a unique pair of individuals, including their additive and common nuclear coefficients. 
+Use `com2links()` to put the three measures side by side. Setting `write_to_disk = FALSE` returns the table in memory. Set `drop_upper_triangular = TRUE` to keep one entry per dyad, since the matrices are symmetric. The function can return the entire matrix or just the lower triangular, which is often sufficient for our purposes.  
 
 ```{r}
 df_links <- com2links(
   write_to_disk = FALSE,
   add_matrix = add, cn_matrix = cn, mit_matrix = mt,
   drop_upper_triangular = TRUE
-) # %>%
+) #%>%
 #  filter(ID1 != ID2)
+
+head(df_links)
 ```
 
-The function can return the entire matrix or just the lower triangular part, which is often sufficient for our purposes. Setting `drop_upper_triangular = TRUE` ensures we only retain one entry per dyad, since the matrices are symmetric. We also keep the data in memory by setting `write_to_disk = FALSE`.
+
+A character can appear in either ID column. To find a particular pair, check both columns for each character.
 
 ## Locate Jon and Daenerys
 
@@ -177,7 +173,7 @@ jon_dany_row
 
 This table contains the additive nuclear relatedness estimates for Jon and Daenerys. If the pedigree reflects their canonical aunt-nephew relationship and is free from... complications, we’d expect to see an additive coefficient close to 0.25. However, the value is `r jon_dany_row$addRel[1]`, indicating a more complex relationship and in line with how related we would expect full siblings to be.
 
-Likewise, when we examine the relatedness for a different pair, such as Rhaenyra Targaryen and Damemon Targaryen, we can see how the relatedness coefficients vary across different characters in the dataset.
+Likewise, when we examine the relatedness for a different pair, such as Rhaenyra Targaryen and Daemon Targaryen, we can see how the relatedness coefficients vary across different characters in the dataset.
 
 ```{r}
 rhaenyra_id <- df_got %>%
@@ -196,7 +192,7 @@ rhaenyra_daemon_row
 ```
 
 
-Similarly, we can see that Rhaenyra and Daemon have an additive relatedness coefficient of `r rhaenyra_daemon_row$addRel[1]`, which is also slightly higher than the expected 0.25 for a full uncle-neice relationship. In terms of mitochondrial relatedness, both pairs have a coefficient of `r rhaenyra_daemon_row$mitRel`, indicating that they share the same mitochondrial lineage.
+Similarly, we can see that Rhaenyra and Daemon have an additive relatedness coefficient of `r rhaenyra_daemon_row$addRel[1]`, which is also slightly higher than the expected 0.25 for a full uncle-niece relationship. Compare the maternal lines separately. The `mitRel` value is `r jon_dany_row$mitRel[1]` for Jon and Daenerys and `r rhaenyra_daemon_row$mitRel[1]` for Rhaenyra and Daemon. A value of 1 indicates a shared maternal line in the recorded pedigree.
 
 ## Plotting the Pedigree with Incomplete Parental Information
 
@@ -327,4 +323,4 @@ df_repaired %>%
 
 ## Conclusion
 
-In this vignette, we demonstrated how to reconstruct and analyze the *A Song of Ice and Fire* pedigree using the `BGmisc` package. We computed additive and common nuclear relatedness coefficients for key characters, revealing the complexities of their relationships. By handling incomplete parentage data and visualizing the pedigree, we provided a comprehensive overview of how related Jon Snow and Daenerys Targaryen truly are.
+In this vignette, we demonstrated how to reconstruct and analyze the *A Song of Ice and Fire* pedigree using the `BGmisc` package. We computed additive, mitochondrial, and common nuclear relatedness coefficients for key characters, revealing the complexities of their relationships. By handling incomplete parentage data and visualizing the pedigree, we provided a comprehensive overview of how related Jon Snow and Daenerys Targaryen truly are.
